@@ -17,7 +17,15 @@ name: Android APK
 on:
   push:
     tags: ["v*"]
+  # Run by hand from the Actions tab. With "release" ticked, the run tags the
+  # commit it built with the version it read and publishes the release
+  # itself: a release without having to push a tag from a laptop.
   workflow_dispatch:
+    inputs:
+      release:
+        description: Tag this commit with its version and publish a release
+        type: boolean
+        default: false
 
 # Attaching the result to a release is a write.
 permissions:
@@ -90,13 +98,16 @@ jobs:
           path: ${{ steps.apk.outputs.name }}
           if-no-files-found: error
 
-      # A release only where a tag says so. One per manual run would fill the
-      # page with builds that were never meant to be anybody's copy.
+      # A release only where a tag or the "release" box says so. One per
+      # manual run would fill the page with builds that were never meant to
+      # be anybody's copy.
       - name: Publish the release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || inputs.release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', steps.apk.outputs.version) }}
         run: |
-          gh release create "${{ github.ref_name }}" "${{ steps.apk.outputs.name }}" \
+          gh release create "$TAG" "${{ steps.apk.outputs.name }}" \
+            --target "$GITHUB_SHA" \
             --title "Tread ${{ steps.apk.outputs.version }}" \
             --generate-notes
