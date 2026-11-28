@@ -69,10 +69,13 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
         working-directory: apps/mobile/android
 
+      # The config is app.json's, as Expo would pass it: an empty one makes
+      # the version fall back to a major of 1, and the release then names a
+      # version the app itself never shows.
       - name: Name the file
         id: apk
         run: |
-          version=$(node -p "require('./apps/mobile/app.config.js')({ config: {} }).version ?? '0.0.0'")
+          version=$(node -p "require('./apps/mobile/app.config.js')({ config: require('./apps/mobile/app.json').expo }).version")
           name="tread-${version}.apk"
           mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
