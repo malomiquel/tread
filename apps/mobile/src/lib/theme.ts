@@ -36,12 +36,13 @@ export const colors = Object.fromEntries(
 ) as Record<ColorToken, ColorValue>;
 
 /**
- * Barlow Condensed, by weight.
+ * Two faces: Onest for what is read, Unbounded for what is looked at.
  *
- * A condensed face because the app is almost entirely numbers, and numbers
- * set narrow read as pace: it is the typography of a stopwatch and a start
- * list rather than of a paragraph. It also buys back width, which is why the
- * figures could shrink without losing any of their presence.
+ * Onest, a plain grotesque, carries running text, labels, rows and buttons.
+ * Unbounded, wide and geometric, carries page titles, headings and the
+ * figures a page leads with: a figure set wide reads at a glance, mid-stride,
+ * the way a race clock does. It is far wider than the condensed face it
+ * replaces, which is why sizes run smaller than they used to.
  *
  * Each weight is its own file with its own name, so weight is chosen by
  * picking a family here rather than by asking for a fontWeight. Asking for
@@ -49,11 +50,15 @@ export const colors = Object.fromEntries(
  * bold face.
  */
 export const font = {
-  regular: "BarlowCondensed_400Regular",
-  medium: "BarlowCondensed_500Medium",
-  semibold: "BarlowCondensed_600SemiBold",
-  bold: "BarlowCondensed_700Bold",
-  extrabold: "BarlowCondensed_800ExtraBold",
+  regular: "Onest_400Regular",
+  medium: "Onest_500Medium",
+  semibold: "Onest_600SemiBold",
+  /** Page titles, section headings, card titles. */
+  bold: "Unbounded_600SemiBold",
+  /** The brand name on the share card. */
+  extrabold: "Unbounded_700Bold",
+  /** A figure: the lead number, a metric, a total. */
+  display: "Unbounded_600SemiBold",
 } as const;
 
 /**

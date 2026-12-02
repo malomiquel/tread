@@ -1,7 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Panel, PANEL_INSET, PANEL_PADDING } from "@/components/Panel";
-import { LinearGradient } from "expo-linear-gradient";
-import { palette } from "@tread/core/palette";
 import { useFocusEffect, useRouter, useScrollToTop } from "expo-router";
 import { useCallback, useState, useRef } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -11,17 +9,20 @@ import { EmptyState } from "@/components/EmptyState";
 import { HeaderButton } from "@/components/HeaderButton";
 import { LoadError } from "@/components/LoadError";
 import { SessionDetail } from "@/components/SessionDetail";
+import { CampaignMap } from "@/components/CampaignMap";
+import { Segmented } from "@/components/Segmented";
+import { campaignOf, campaignWords } from "@tread/core/campaign";
 import {
   activePlan, createPlan, deletePlan, markPlanSessionDone, unmarkPlanSessionDone, planDone, recentExertions,
   type StoredPlan,
 } from "@/lib/db";
-import { formatDuration } from "@tread/core/format";
+import { formatDuration, formatElevation } from "@tread/core/format";
 import { defineStrings, intlLocale, plural, useStrings } from "@tread/core/i18n";
 import { useTabBarSpace } from "@/lib/layout";
 import { useKnownLocation } from "@/lib/location";
 import {
-  buildPlan, daysBetween, goalById, goalName, kindName, nextSession, phaseName, planProgress, ranCount, targetName,
-  schedule,
+  buildPlan, daysBetween, goalById, goalName, kindName, nextSession, phaseName, planProgress, ranCount,
+  schedule, sessionTargetName, trailOfPlan,
   easeFactor, startOfDay, type Done, type Exertion, type ScheduledSession,
 } from "@tread/core/plan";
 import { refreshReminders } from "@/lib/planReminders";
@@ -32,6 +33,7 @@ import { chooseSession } from "@/lib/tracker";
 import {
   forecastBrief, forecastLine, forecastOn, useForecasts, weatherIcon, type Forecast,
 } from "@/lib/weather";
+import { distanceUnit, elevationUnit, toDistanceUnits } from "@tread/core/units";
 import { eased, sessionMinutes, sessionName } from "@tread/core/workout";
 
 /** Displayed, indexed by `Date.getDay`. */
@@ -57,7 +59,7 @@ const planStrings = defineStrings({
     runNowDetail: "Une sortie libre, avec une séance ou un parcours si tu veux.",
     prepareRace: "Préparer une course",
     prepareRaceDetail:
-      "Du 5 km au marathon, des séances jusqu'au jour J.",
+      "Du 5 km à l'ultra-trail, des séances jusqu'au jour J.",
     startNote: "Avec ou sans programme, le bouton ▶ au centre de la barre lance une course à tout moment.",
     abandonTitle: "Abandonner le programme ?",
     abandonBody: "Les courses déjà faites restent dans ton historique. Seul le programme disparaît.",
@@ -70,6 +72,11 @@ const planStrings = defineStrings({
       `${date} · ${daysLeft > 0
         ? `dans ${plural(daysLeft, "jour", "jours")}`
         : daysLeft === 0 ? "c'est aujourd'hui" : `il y a ${plural(-daysLeft, "jour", "jours")}`} · ${target} visé`,
+    trailTitle: (distance: string) => `Trail ${distance}`,
+    trailLine: (date: string, daysLeft: number, climb: string, target: string | null) =>
+      `${date} · ${daysLeft > 0
+        ? `dans ${plural(daysLeft, "jour", "jours")}`
+        : daysLeft === 0 ? "c'est aujourd'hui" : `il y a ${plural(-daysLeft, "jour", "jours")}`} · ${climb} D+ · ${target === null ? "objectif : finir" : `${target} visé`}`,
     progress: (ran: number, total: number, skipped: number) =>
       `${plural(ran, "séance", "séances")} sur ${total}`
       + (skipped > 0 ? ` · ${plural(skipped, "passée", "passées")}` : ""),
@@ -81,6 +88,7 @@ const planStrings = defineStrings({
     weekTitle: (week: number, phase: string) => `Semaine ${week} · ${phase}`,
     finished: "Le programme est terminé. Il ne reste plus qu'à courir.",
     abandonPlan: "Abandonner le programme",
+    views: { sessions: "Séances", campaign: "Campagne" } as Record<PlanView, string>,
   },
   en: {
     skippedLabel: (name: string) => `${name}, skipped`,
@@ -92,7 +100,7 @@ const planStrings = defineStrings({
     runNowDetail: "A free run, with a session or a route if you like.",
     prepareRace: "Train for a race",
     prepareRaceDetail:
-      "From 5K to marathon, sessions all the way to race day.",
+      "From 5K to ultra trail, sessions all the way to race day.",
     startNote: "With or without a plan, the ▶ button in the middle of the bar starts a run at any time.",
     abandonTitle: "Abandon the training plan?",
     abandonBody: "Runs you have already done stay in your history. Only the plan goes away.",
@@ -105,6 +113,11 @@ const planStrings = defineStrings({
       `${date} · ${daysLeft > 0
         ? `in ${plural(daysLeft, "day", "days")}`
         : daysLeft === 0 ? "it's today" : `${plural(-daysLeft, "day", "days")} ago`} · aiming for ${target}`,
+    trailTitle: (distance: string) => `Trail ${distance}`,
+    trailLine: (date: string, daysLeft: number, climb: string, target: string | null) =>
+      `${date} · ${daysLeft > 0
+        ? `in ${plural(daysLeft, "day", "days")}`
+        : daysLeft === 0 ? "it's today" : `${plural(-daysLeft, "day", "days")} ago`} · ${climb} gain · ${target === null ? "aiming to finish" : `aiming for ${target}`}`,
     progress: (ran: number, total: number, skipped: number) =>
       `${ran} of ${total} ${total === 1 ? "session" : "sessions"}`
       + (skipped > 0 ? ` · ${skipped} skipped` : ""),
@@ -116,8 +129,12 @@ const planStrings = defineStrings({
     weekTitle: (week: number, phase: string) => `Week ${week} · ${phase}`,
     finished: "The plan is complete. All that's left is to run.",
     abandonPlan: "Abandon the training plan",
+    views: { sessions: "Sessions", campaign: "Campaign" },
   },
 });
+
+/** The sessions week by week, or the same plan read as a campaign. */
+type PlanView = "sessions" | "campaign";
 
 /** Passed over without being run. */
 const isSkipped = (entry: ScheduledSession): boolean => entry.settled && entry.runId === null;
@@ -127,12 +144,21 @@ const dayName = (at: number): string =>
 const dateName = (at: number): string =>
   new Date(at).toLocaleDateString(intlLocale(), { day: "numeric", month: "short" });
 
+/** The kinds that are work rather than running easy, marked by the row's edge. */
+const HARD: ReadonlySet<string> = new Set(["interval", "tempo", "race", "hills", "climb", "downhill"]);
+/** Enough dashes to fill the tallest row; the edge clips the rest. */
+const DASHES = [0, 1, 2, 3, 4, 5, 6, 7];
+
 const ICONS: Record<string, React.ComponentProps<typeof Ionicons>["name"]> = {
   easy: "walk",
   long: "trail-sign",
   interval: "flash",
   tempo: "speedometer",
   race: "flag",
+  hills: "trending-up",
+  climb: "trending-up",
+  hike: "footsteps",
+  downhill: "trending-down",
 };
 
 /**
@@ -165,6 +191,9 @@ function SessionRow({
   const done = entry.settled;
   const skipped = entry.settled && entry.runId === null;
   const isToday = entry.at === today;
+  // Today's session, still to run, is the one thing to do: it alone is
+  // filled, in the accent, the way the run button is.
+  const now = isToday && !done;
   const minutes = sessionMinutes(entry.session);
 
   return (
@@ -178,21 +207,32 @@ function SessionRow({
             ? s.doneLabel(name, dayName(entry.at))
             : `${name}, ${dayName(entry.at)}`
       }
-      style={({ pressed }) => [styles.row, isToday && styles.rowToday, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, now && styles.rowNow, pressed && styles.pressed]}
     >
-      <View style={[styles.mark, (done || entry.kind === "race") && styles.markFilled]}>
+      {now ? null : (
+        // Solid once run, broken while still planned: the plan and what was
+        // done read apart without a word.
+        <View style={styles.edge}>
+          {done ? (
+            <View style={[styles.edgeDash, styles.edgeSolid, HARD.has(entry.kind) && styles.edgeHard]} />
+          ) : (
+            DASHES.map((dash) => <View key={dash} style={[styles.edgeDash, HARD.has(entry.kind) && styles.edgeHard]} />)
+          )}
+        </View>
+      )}
+      <View style={[styles.mark, (done || entry.kind === "race") && styles.markFilled, now && styles.markNow]}>
         <Ionicons
           name={skipped ? "remove" : done ? "checkmark" : ICONS[entry.kind]}
           size={15}
-          color={done || entry.kind === "race" ? colors.accentText : colors.accent}
+          color={now ? colors.accent : done || entry.kind === "race" ? colors.accentText : colors.accent}
         />
       </View>
       <View style={styles.rowBody}>
-        <Text style={[styles.rowName, done && styles.rowDone]} numberOfLines={1}>
+        <Text style={[styles.rowName, done && styles.rowDone, now && styles.onNow]} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={styles.rowDetail}>
-          {skipped ? s.skipped : kindName(entry.kind)} · {minutes} min · {targetName(entry.targetSKm)}
+        <Text style={[styles.rowDetail, now && styles.onNowSoft]}>
+          {skipped ? s.skipped : kindName(entry.kind)} · {minutes} min · {sessionTargetName(entry.session, entry.targetSKm)}
         </Text>
       </View>
       {/* The day and its weather in one column, because the weather belongs
@@ -201,13 +241,13 @@ function SessionRow({
           Only ahead of you. What the sky did on a session already run or
           already passed changes nothing anybody can act on. */}
       <View style={styles.rowWhen}>
-        <Text style={[styles.rowDay, isToday && styles.rowDayToday]}>
+        <Text style={[styles.rowDay, isToday && styles.rowDayToday, now && styles.onNow]}>
           {isToday && !done ? s.today : dayName(entry.at)}
         </Text>
         {forecast && !entry.settled ? (
           <View style={styles.rowWeather}>
-            <Ionicons name={weatherIcon(forecast.code, true)} size={12} color={colors.subtle} />
-            <Text style={styles.rowWeatherText}>{forecastBrief(forecast)}</Text>
+            <Ionicons name={weatherIcon(forecast.code, true)} size={12} color={now ? colors.accentText : colors.subtle} />
+            <Text style={[styles.rowWeatherText, now && styles.onNowSoft]}>{forecastBrief(forecast)}</Text>
           </View>
         ) : null}
       </View>
@@ -243,6 +283,8 @@ export default function PlanScreen() {
   const [viewing, setViewing] = useState<ScheduledSession | null>(null);
   /** The programme form, opened from the page shown when there is none. */
   const [settingUp, setSettingUp] = useState(false);
+  const [view, setView] = useState<PlanView>("sessions");
+  const c = useStrings(campaignWords);
   const settings = useSettings();
   /*
    * Somebody who said in the welcome that they came to prepare a race lands
@@ -452,6 +494,8 @@ export default function PlanScreen() {
   }
 
   const goal = goalById(plan.goal);
+  // A trail programme's course is read back from its race session.
+  const trail = plan.goal === "trail" ? trailOfPlan(plan.sessions) : null;
   const factor = easeFactor(recent);
   // Applied on the way out, never written back. The stored plan stays the
   // intention it was; what changes is what is asked of you this week, which
@@ -472,13 +516,18 @@ export default function PlanScreen() {
   // calendar week it landed in: what a runner is doing is week nine of a plan,
   // whatever the sliding has done to the dates.
   const weeks = [...new Set(scheduled.map((entry) => entry.week))].sort((a, b) => a - b);
+  const campaign = campaignOf(scheduled);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.fill}>
         <ScrollView ref={page} contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}>
           <View style={styles.head}>
-            <Text style={styles.title}>{goal ? goalName(goal.id) : s.programme}</Text>
+            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+              {trail
+                ? s.trailTitle(`${Math.round(toDistanceUnits(trail.distanceM))} ${distanceUnit()}`)
+                : goal ? goalName(goal.id) : s.programme}
+            </Text>
             {/* The reasoning behind the plan, one tap from the plan itself.
                 Someone told what to run for three months is owed the why —
                 including which parts of it are only my judgement. */}
@@ -490,7 +539,12 @@ export default function PlanScreen() {
             />
           </View>
           <Text style={styles.lede}>
-            {s.raceLine(dateName(plan.raceAt), daysLeft, formatDuration(plan.targetTimeS))}
+            {trail
+              ? s.trailLine(
+                dateName(plan.raceAt), daysLeft, `${formatElevation(trail.gainM)} ${elevationUnit()}`,
+                plan.targetTimeS > 0 ? formatDuration(plan.targetTimeS) : null,
+              )
+              : s.raceLine(dateName(plan.raceAt), daysLeft, formatDuration(plan.targetTimeS))}
           </Text>
 
           <View style={styles.bar}>
@@ -513,20 +567,13 @@ export default function PlanScreen() {
               style={({ pressed }) => [styles.next, pressed && styles.pressed]}
             >
               {/* The plan's lead, on the same stage as the profile's week. */}
-              <LinearGradient
-                colors={[palette.stageGlow.light, palette.stage.light, palette.stage.light]}
-                locations={[0, 0.6, 1]}
-                start={{ x: 1.1, y: -0.3 }}
-                end={{ x: 0.2, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
               <View style={styles.nextBody}>
                 <Text style={styles.nextLabel}>
                   {next.at <= today ? s.dueNow : s.nextOn(dayName(next.at))}
                 </Text>
                 <Text style={styles.nextName}>{sessionName(next.session)}</Text>
                 <Text style={styles.nextDetail}>
-                  {kindName(next.kind)} · {targetName(next.targetSKm)} · {s.week(next.week)}
+                  {kindName(next.kind)} · {sessionTargetName(next.session, next.targetSKm)} · {s.week(next.week)}
                 </Text>
                 {nextForecast ? <ForecastLine forecast={nextForecast} /> : null}
               </View>
@@ -540,7 +587,27 @@ export default function PlanScreen() {
             </Text>
           )}
 
-          {weeks.map((week) => {
+          {/* Where the runner stands in the campaign, said under the next
+              session whichever way the plan is read. */}
+          {campaign.current ? (
+            <Text style={styles.chapterLine}>
+              {`${c.chapter(campaign.current.index, campaign.current.phase)} · ${c.guardians(campaign.current.guardiansWon, campaign.current.guardians)}`}
+            </Text>
+          ) : null}
+
+          <View style={styles.views}>
+            <Segmented
+              options={(["sessions", "campaign"] as const).map((value) => ({ value, label: s.views[value] }))}
+              value={view}
+              onChange={setView}
+            />
+          </View>
+
+          {view === "campaign" ? (
+            <CampaignMap campaign={campaign} scheduled={scheduled} onOpen={open} />
+          ) : null}
+
+          {view === "sessions" && weeks.map((week) => {
             const entries = scheduled.filter((entry) => entry.week === week);
             return (
               <View key={week} style={styles.week}>
@@ -595,14 +662,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER, paddingTop: 10,
   },
   title: {
-    flex: 1, color: colors.text, fontSize: 38, fontFamily: font.bold, letterSpacing: -1.2, lineHeight: 42,
+    flex: 1, color: colors.text, fontSize: 28, fontFamily: font.bold, letterSpacing: -0.6, lineHeight: 31,
   },
 
   // The same room under the heading as every other tab leaves above its
   // content, so an empty plan lines up with an empty history.
   headEmpty: { paddingBottom: 14 },
   lede: {
-    color: colors.muted, fontFamily: font.regular, fontSize: 15,
+    color: colors.muted, fontFamily: font.regular, fontSize: 13.5,
     paddingHorizontal: GUTTER, marginTop: 2,
   },
 
@@ -612,13 +679,13 @@ const styles = StyleSheet.create({
   },
   barFill: { height: "100%", borderRadius: 2, backgroundColor: colors.accent },
   caption: {
-    color: colors.subtle, fontSize: 13, fontFamily: font.regular,
+    color: colors.subtle, fontSize: 11.5, fontFamily: font.regular,
     paddingHorizontal: GUTTER, marginTop: 6,
   },
 
   eased: {
-    color: colors.warning, fontFamily: font.regular, fontSize: 13.5,
-    lineHeight: 19, paddingHorizontal: GUTTER, paddingTop: 10,
+    color: colors.warning, fontFamily: font.regular, fontSize: 12,
+    lineHeight: 17, paddingHorizontal: GUTTER, paddingTop: 10,
   },
   next: {
     flexDirection: "row", alignItems: "center", gap: 12,
@@ -633,26 +700,31 @@ const styles = StyleSheet.create({
   nextPlayIcon: { marginLeft: 3 },
   nextBody: { flex: 1, gap: 1 },
   nextLabel: {
-    color: colors.onStage, opacity: 0.75, fontSize: 11,
+    color: colors.onStage, opacity: 0.75, fontSize: 10,
     fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase",
   },
-  nextName: { color: colors.onStage, fontSize: 22, fontFamily: font.bold, letterSpacing: -0.5 },
-  nextDetail: { color: colors.onStage, opacity: 0.8, fontSize: 13.5, fontFamily: font.regular },
+  nextName: { color: colors.onStage, fontSize: 16.5, fontFamily: font.bold, letterSpacing: -0.3 },
+  nextDetail: { color: colors.onStage, opacity: 0.8, fontSize: 12, fontFamily: font.regular },
   // Set apart from the line above it, because it is the one thing in the card
   // that is not about the session itself.
   forecast: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 5 },
   forecastText: {
-    color: colors.onStage, opacity: 0.8, fontSize: 13.5,
+    color: colors.onStage, opacity: 0.8, fontSize: 12,
     fontFamily: font.medium, flexShrink: 1,
   },
   finished: {
-    color: colors.muted, fontFamily: font.regular, fontSize: 15.5,
-    paddingHorizontal: GUTTER, marginTop: 20, lineHeight: 22,
+    color: colors.muted, fontFamily: font.regular, fontSize: 14,
+    paddingHorizontal: GUTTER, marginTop: 20, lineHeight: 20,
   },
 
   week: { marginTop: 22 },
+  chapterLine: {
+    color: colors.accent, fontFamily: font.semibold, fontSize: 13,
+    paddingHorizontal: GUTTER, marginTop: 14,
+  },
+  views: { paddingHorizontal: GUTTER, marginTop: 16 },
   weekTitle: {
-    color: colors.subtle, fontSize: 13, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase",
     paddingHorizontal: GUTTER, marginBottom: 8,
   },
@@ -661,26 +733,38 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 12,
     paddingHorizontal: PANEL_PADDING + 6, paddingVertical: 10,
   },
-  rowToday: { backgroundColor: colors.background },
+  rowNow: { backgroundColor: colors.accent, marginHorizontal: 6, paddingHorizontal: PANEL_PADDING, borderRadius: 18 },
+  onNow: { color: colors.accentText },
+  onNowSoft: { color: colors.accentText, opacity: 0.75 },
+  markNow: { backgroundColor: colors.accentText },
+  // The session's weight, as a rule at its left: hard work in the accent,
+  // easy running in grey. Read before the name is.
+  edge: {
+    position: "absolute", left: PANEL_PADDING - 2, top: 12, bottom: 12, width: 3,
+    gap: 3, overflow: "hidden",
+  },
+  edgeDash: { height: 5, borderRadius: 1.5, backgroundColor: colors.subtle },
+  edgeSolid: { flex: 1 },
+  edgeHard: { backgroundColor: colors.accent },
   mark: {
     width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center",
     backgroundColor: colors.accentSoft,
   },
   markFilled: { backgroundColor: colors.accent },
   rowBody: { flex: 1, gap: 1 },
-  rowName: { color: colors.text, fontSize: 16.5, fontFamily: font.semibold },
+  rowName: { color: colors.text, fontSize: 15, fontFamily: font.semibold },
   rowDone: { color: colors.subtle, textDecorationLine: "line-through" },
-  rowDetail: { color: colors.subtle, fontSize: 13, fontFamily: font.regular },
+  rowDetail: { color: colors.subtle, fontSize: 11.5, fontFamily: font.regular },
   rowWhen: { alignItems: "flex-end", gap: 2 },
-  rowDay: { color: colors.subtle, fontSize: 13, fontFamily: font.regular },
+  rowDay: { color: colors.subtle, fontSize: 11.5, fontFamily: font.regular },
   rowWeather: { flexDirection: "row", alignItems: "center", gap: 3 },
   rowWeatherText: {
-    color: colors.subtle, fontSize: 12, fontFamily: font.medium,
+    color: colors.subtle, fontSize: 11, fontFamily: font.medium,
     fontVariant: ["tabular-nums"],
   },
   rowDayToday: { color: colors.accent, fontFamily: font.semibold },
 
   abandon: { alignItems: "center", paddingVertical: 24 },
-  abandonLabel: { color: colors.danger, fontSize: 14.5, fontFamily: font.semibold },
+  abandonLabel: { color: colors.danger, fontSize: 13, fontFamily: font.semibold },
   pressed: { opacity: 0.85 },
 });

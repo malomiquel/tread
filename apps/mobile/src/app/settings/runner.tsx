@@ -92,8 +92,8 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 40 },
   frequency: { paddingVertical: 14, gap: 6 },
   readout: {
-    color: colors.accent, fontSize: 30, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
+    color: colors.accent, fontSize: 27, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
-  unit: { color: colors.text, fontSize: 17, fontFamily: font.medium },
-  hint: { color: colors.muted, fontSize: 14.5, fontFamily: font.regular, lineHeight: 20, minHeight: 40 },
+  unit: { color: colors.text, fontSize: 15.5, fontFamily: font.medium },
+  hint: { color: colors.muted, fontSize: 13, fontFamily: font.regular, lineHeight: 18, minHeight: 40 },
 });

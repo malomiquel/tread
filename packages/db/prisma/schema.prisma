@@ -1,10 +1,10 @@
 // Tread's server database: accounts (Better Auth) and what the phone sends.
 //
-// Postgres on Supabase. The app talks to it through the pooler
-// (DATABASE_URL); migrations go straight to the database (DIRECT_URL), see
-// prisma.config.ts. Every table lives in `public`, which Supabase exposes
-// through its Data API: each one has row level security switched on and no
-// policy, so only this server, connecting as the owner, can read it.
+// Postgres on Neon. The app talks to it through Neon's pooler
+// (DATABASE_URL); migrations go straight to the database
+// (DATABASE_URL_UNPOOLED), see prisma.config.ts. Row level security is on for
+// every table, with no policy: only this server, connecting as the owner,
+// reads it. Kept from the Supabase days, it costs nothing and stays a guard.
 
 generator client {
   provider     = "prisma-client"
@@ -128,6 +128,8 @@ model Outing {
   sessionId      String?
   /// The pair of shoes, by the phone's own number for it (`Shoe.ref`).
   shoeRef        Int?
+  /// The route it followed, by the phone's own number for it: what a run's ghost is matched on.
+  routeRef       Int?
   tags           String[]
   note           String?
   blocks         Json      @default("[]")
@@ -166,6 +168,12 @@ model Route {
   waypoints Json
   legs      Json
   place     String?
+  /// Deleted on the web. Kept as a mark, so a phone that still has the
+  /// route neither sends it back to life nor keeps it: it is told to drop it.
+  deletedAt DateTime?
+  /// The race planned on it (`RaceSettings`: goal, day, laps, changedAt),
+  /// from the phone or the web; the later change wins.
+  race      Json?
 
   @@unique([userId, createdAt])
   @@map("route")

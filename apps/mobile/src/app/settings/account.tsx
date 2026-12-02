@@ -216,10 +216,10 @@ const styles = StyleSheet.create({
   centre: { alignItems: "center", justifyContent: "center" },
   content: { paddingBottom: 48 },
   lede: {
-    color: colors.muted, fontFamily: font.regular, fontSize: 15.5, lineHeight: 22,
+    color: colors.muted, fontFamily: font.regular, fontSize: 14, lineHeight: 20,
     paddingHorizontal: GUTTER, paddingTop: 16,
   },
   switcher: { paddingHorizontal: GUTTER, paddingTop: 18 },
-  input: { color: colors.text, fontSize: 17, fontFamily: font.semibold, paddingVertical: 13 },
+  input: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold, paddingVertical: 13 },
   actions: { marginTop: 24, paddingHorizontal: 16, gap: 10 },
 });

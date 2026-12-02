@@ -15,7 +15,8 @@ import { reminderName } from "@tread/core/reminders";
 import { runnerWords } from "@tread/core/runner";
 import { unitChoiceWords } from "@/lib/unitChoice";
 import { appearanceWords } from "@/lib/appearance";
-import { forgetWelcome, toggleAutoPause, toggleVoice, useSettings, weeklyGoal } from "@/lib/settings";
+import { mapBackgroundWords } from "@/lib/offlineMap";
+import { forgetWelcome, toggleAutoPause, toggleSounds, toggleVoice, useSettings, weeklyGoal } from "@/lib/settings";
 import { goalAmount } from "@tread/core/goals";
 import { suggestedWeeklyGoalM } from "@tread/core/stats";
 import { colors } from "@/lib/theme";
@@ -33,11 +34,13 @@ const settingsStrings = defineStrings({
     running: "Pendant la course",
     voice: "Annonces vocales",
     autoPause: "Pause automatique",
+    sounds: "Sons des cartes",
     runningFooter: "Les annonces disent chaque kilomètre (ou mile), les écarts d'allure et les blocs de séance. La pause automatique arrête le chrono après dix secondes à l'arrêt, et le relance quand tu repars.",
     app: "Application",
     language: "Langue",
     units: "Unités",
     appearance: "Apparence",
+    maps: "Cartes",
     languageAuto: "Automatique",
     sharing: "Partage",
     hideEnds: "Masquer départ et arrivée",
@@ -64,11 +67,13 @@ const settingsStrings = defineStrings({
     running: "While running",
     voice: "Voice announcements",
     autoPause: "Auto-pause",
+    sounds: "Card sounds",
     runningFooter: "Announcements read out every kilometre (or mile), pace drift and workout blocks. Auto-pause stops the clock after ten seconds standing still, and restarts it when you set off.",
     app: "App",
     language: "Language",
     units: "Units",
     appearance: "Appearance",
+    maps: "Maps",
     languageAuto: "Automatic",
     sharing: "Sharing",
     hideEnds: "Hide start and finish",
@@ -214,6 +219,24 @@ export default function SettingsScreen() {
           label={s.appearance}
           value={appearanceWords().names[settings.appearance]}
           onPress={() => router.push("/settings/appearance")}
+        />
+        <SettingRow
+          icon="map-outline"
+          label={s.maps}
+          value={mapBackgroundWords().names[settings.mapBackground]}
+          onPress={() => router.push("/settings/map")}
+        />
+        <SettingRow
+          icon="musical-notes-outline"
+          label={s.sounds}
+          right={
+            <Switch
+              value={settings.sounds}
+              onValueChange={() => void toggleSounds()}
+              trackColor={{ true: colors.accent, false: colors.hairline }}
+              accessibilityLabel={s.sounds}
+            />
+          }
         />
       </SettingsGroup>
 

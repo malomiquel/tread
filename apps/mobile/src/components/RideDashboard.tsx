@@ -83,19 +83,19 @@ const styles = StyleSheet.create({
     alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8,
     height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: colors.warning,
   },
-  chipText: { color: colors.accentText, fontSize: 18, fontFamily: font.semibold },
+  chipText: { color: colors.accentText, fontSize: 16, fontFamily: font.semibold },
   label: {
-    color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold, letterSpacing: 1.3, textTransform: "uppercase",
+    color: colors.subtle, fontSize: 10.5, fontFamily: font.semibold, letterSpacing: 1.3, textTransform: "uppercase",
   },
   speed: {
-    color: colors.text, fontSize: 104, lineHeight: 110, fontFamily: font.bold, letterSpacing: -2,
+    color: colors.text, fontSize: 77, lineHeight: 81.5, fontFamily: font.bold, letterSpacing: -1.5,
     fontVariant: ["tabular-nums"],
   },
-  unit: { color: colors.subtle, fontSize: 16, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
+  unit: { color: colors.subtle, fontSize: 14.5, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
   topBlock: { alignItems: "center", gap: 2 },
   hidden: { opacity: 0 },
   top: {
-    color: colors.text, fontSize: 32, fontFamily: font.semibold, letterSpacing: -0.9, fontVariant: ["tabular-nums"],
+    color: colors.text, fontSize: 29, fontFamily: font.semibold, letterSpacing: -0.4, fontVariant: ["tabular-nums"],
   },
-  topUnit: { color: colors.subtle, fontSize: 16, fontFamily: font.medium, letterSpacing: 0 },
+  topUnit: { color: colors.subtle, fontSize: 14.5, fontFamily: font.medium, letterSpacing: 0 },
 });

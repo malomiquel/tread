@@ -1,15 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed } from "next/font/google";
+import { Onest, Unbounded } from "next/font/google";
 import { defineStrings } from "@tread/core/i18n";
 import { paletteCss } from "@tread/core/palette";
 import { requestLanguage } from "@/lib/server/locale";
 import "./globals.css";
 
-const barlow = Barlow_Condensed({
+// Onest for what is read, Unbounded for what is looked at: titles,
+// headings and the figures a page leads with, as on the phone.
+const text = Onest({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  style: ["normal", "italic"],
-  variable: "--font-barlow",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-text",
+});
+const display = Unbounded({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-display",
 });
 
 const strings = defineStrings({
@@ -26,7 +32,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={await requestLanguage()} className={barlow.variable}>
+    <html lang={await requestLanguage()} className={`${text.variable} ${display.variable}`}>
       <head>
         <style>{paletteCss()}</style>
       </head>

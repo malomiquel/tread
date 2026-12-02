@@ -4,7 +4,7 @@ import { colors } from "@/lib/theme";
 
 /**
  * A block of a page, as the landing page sets its sections: a rounded
- * `sunken` panel, set 12 points in from the edge, radius 20.
+ * `sunken` panel, set 12 points in from the edge, radius 24.
  *
  * It replaces the hairline lists a tab used to be laid straight on. What a
  * panel holds keeps its gutter of 20 from the screen's edge (8 inside the
@@ -20,7 +20,7 @@ export const PANEL_PADDING = 20 - PANEL_INSET;
 
 const styles = StyleSheet.create({
   panel: {
-    marginHorizontal: PANEL_INSET, borderRadius: 20, overflow: "hidden",
+    marginHorizontal: PANEL_INSET, borderRadius: 24, overflow: "hidden",
     paddingVertical: 2, backgroundColor: colors.sunken,
   },
 });

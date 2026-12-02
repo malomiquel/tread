@@ -10,7 +10,7 @@ const development = process.env.NODE_ENV !== "production";
 /**
  * Accounts, for the web app and the phone alike.
  *
- * Better Auth on the Postgres Prisma talks to (Supabase), e-mail and password
+ * Better Auth on the Postgres Prisma talks to (Neon), e-mail and password
  * only. The phone signs in through the same endpoints with the Expo plugin,
  * which keeps its session cookie in the keychain rather than a browser.
  *

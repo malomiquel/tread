@@ -201,12 +201,19 @@ export default function SessionEditor() {
 
   // A session is built block by block; a swipe back must not throw it away
   // without asking, as the route editor already does for a drawn route.
-  usePreventRemove(dirty && !written, ({ data }) => {
+  // The way out chosen, held until the guard has dropped: dispatched from the
+  // button with the guard still up, it was stopped again and asked again.
+  const [leaving, setLeaving] = useState<{ action: Parameters<typeof navigation.dispatch>[0] } | null>(null);
+  usePreventRemove(dirty && !written && leaving === null, ({ data }) => {
     Alert.alert(s.leaveTitle, s.leaveBody, [
       { text: s.stay, style: "cancel" },
-      { text: s.leave, style: "destructive", onPress: () => navigation.dispatch(data.action) },
+      { text: s.leave, style: "destructive", onPress: () => setLeaving({ action: data.action }) },
     ]);
   });
+
+  useEffect(() => {
+    if (leaving) navigation.dispatch(leaving.action);
+  }, [leaving, navigation]);
 
   // Left once the save has been rendered, so the guard above has let go.
   useEffect(() => {
@@ -384,20 +391,20 @@ export default function SessionEditor() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  headerSave: { color: colors.accent, fontSize: 17, fontFamily: font.semibold },
+  headerSave: { color: colors.accent, fontSize: 15.5, fontFamily: font.semibold },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 48 },
   label: {
-    color: colors.subtle, fontSize: 12.5, fontFamily: font.medium,
+    color: colors.subtle, fontSize: 11, fontFamily: font.medium,
     letterSpacing: 1, textTransform: "uppercase", marginHorizontal: 4, marginBottom: 7,
   },
   card: { borderRadius: 14, paddingHorizontal: 14, backgroundColor: colors.sunken },
-  input: { color: colors.text, fontSize: 17, fontFamily: font.semibold, paddingVertical: 13 },
-  summary: { color: colors.subtle, fontSize: 13.5, fontFamily: font.regular, marginHorizontal: 4, marginTop: 7 },
+  input: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold, paddingVertical: 13 },
+  summary: { color: colors.subtle, fontSize: 12, fontFamily: font.regular, marginHorizontal: 4, marginTop: 7 },
 
   groupWrap: { marginTop: 22 },
   groupHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingRight: 4 },
   repeat: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 8 },
-  repeatLabel: { color: colors.text, fontSize: 16.5, fontFamily: font.medium },
+  repeatLabel: { color: colors.text, fontSize: 15, fontFamily: font.medium },
   times: { color: colors.accent },
 
   block: {
@@ -407,17 +414,17 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: colors.background },
   chipOn: { backgroundColor: colors.accent },
-  chipText: { color: colors.muted, fontSize: 14, fontFamily: font.medium },
+  chipText: { color: colors.muted, fontSize: 12.5, fontFamily: font.medium },
   chipTextOn: { color: colors.accentText },
   measureRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   segments: { flexDirection: "row", borderRadius: 8, overflow: "hidden", backgroundColor: colors.background },
   segment: { paddingHorizontal: 10, paddingVertical: 6 },
   segmentOn: { backgroundColor: colors.accentSoft },
-  segmentText: { color: colors.muted, fontSize: 14, fontFamily: font.medium },
+  segmentText: { color: colors.muted, fontSize: 12.5, fontFamily: font.medium },
   segmentTextOn: { color: colors.accent },
   value: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4 },
   valueText: {
-    color: colors.text, fontSize: 17, fontFamily: font.semibold,
+    color: colors.text, fontSize: 15.5, fontFamily: font.semibold,
     minWidth: 70, textAlign: "center", fontVariant: ["tabular-nums"],
   },
   stepper: {
@@ -432,6 +439,6 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline,
   },
   addStep: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 18, marginHorizontal: 4 },
-  addText: { color: colors.accent, fontSize: 16, fontFamily: font.semibold },
+  addText: { color: colors.accent, fontSize: 14.5, fontFamily: font.semibold },
   actions: { gap: 10, marginTop: 28 },
 });

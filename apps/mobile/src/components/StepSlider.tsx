@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   labels: { height: 22 },
   label: {
     position: "absolute", top: 0, textAlign: "center",
-    color: colors.subtle, fontSize: 15, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 13.5, fontFamily: font.semibold,
   },
   labelOn: { color: colors.accent },
 });

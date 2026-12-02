@@ -5,13 +5,14 @@ import {
   ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, useColorScheme, View,
   type StyleProp, type ViewStyle,
 } from "react-native";
-import MapView, { Marker, Polyline } from "react-native-maps";
+import MapView, { Marker, Polyline, type UserLocationChangeEvent } from "react-native-maps";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { formatDistance, formatDuration } from "@tread/core/format";
 import { defineStrings, useStrings } from "@tread/core/i18n";
 import { bounds, regionAround, segments, type TrackPoint } from "@tread/core/geo";
+import { IgnCredit, IgnTiles, useIgnChosen, useIgnCoverage } from "@/components/IgnLayer";
 import { CONTROL_SIZE, CONTROLS_TOP } from "@/lib/layout";
-import { getCurrentCoords, locationAccess, type Coords } from "@/lib/location";
+import { getCurrentCoords, locationAccess, watchCompass, type Coords } from "@/lib/location";
 import { readColour } from "@tread/core/raster";
 import { buildReplay, drawnSoFar, headAt, REPLAY_MS } from "@tread/core/replay";
 import type { RoutePoint } from "@tread/core/route";
@@ -29,6 +30,7 @@ const mapStrings = defineStrings({
     shrink: "Réduire la carte",
     expand: "Agrandir la carte",
     recenter: "Recentrer la carte sur ma position",
+    headingUp: "Tourner la carte dans ma direction",
   },
   en: {
     locationOffTitle: "Location turned off",
@@ -40,6 +42,7 @@ const mapStrings = defineStrings({
     shrink: "Shrink the map",
     expand: "Expand the map",
     recenter: "Recenter the map on my location",
+    headingUp: "Turn the map the way I face",
   },
 });
 
@@ -56,6 +59,12 @@ interface Props {
    * a subject of its own and has no business chasing the phone.
    */
   locateOnFocus?: boolean;
+  /**
+   * Whether the map starts turned the way the runner faces, as a satnav
+   * does, rather than north up. Only with `follow`; the runner can switch
+   * either way with the button, and a change of this prop wins again.
+   */
+  headingUp?: boolean;
   /** On the detail screen: the whole track is framed once. */
   fitAll?: boolean;
   /** Where to centre until a first point has been recorded. */
@@ -121,7 +130,27 @@ interface Props {
 }
 
 const PARIS = { latitude: 48.8566, longitude: 2.3522, latitudeDelta: 0.05, longitudeDelta: 0.05 };
+/** Room left under the IGN credit for the platform map's own logo. */
+const CREDIT_LIFT = 28;
 const RUNNER_ZOOM = 0.006;
+/** The tilt of the map while it turns with the runner, as a satnav leans the road away. */
+const HEADING_PITCH = 35;
+/** Below this, the GPS course is noise. */
+const COURSE_MIN_SPEED = 1.2;
+/**
+ * How much of the way to its target the camera covers each frame. At sixty
+ * frames a second the map has turned most of the way within a third of a
+ * second, and never jumps.
+ */
+const TURN_EASE = 0.16;
+const CENTRE_EASE = 0.1;
+/** Close enough, in degrees of latitude or longitude (about ten centimetres). */
+const CENTRE_SETTLED = 1e-6;
+
+/** The signed turn from one heading to another, between -180 and 180. */
+function turnBetween(from: number, to: number): number {
+  return ((to - from + 540) % 360) - 180;
+}
 
 /**
  * The run's track on Apple Maps or Google Maps depending on the platform.
@@ -129,7 +158,7 @@ const RUNNER_ZOOM = 0.006;
  * stopped and where you picked up again.
  */
 export function RunMap({
-  points, follow = false, fitAll = false, initialCenter = null, locateOnFocus = false,
+  points, follow = false, headingUp: headingUpByDefault = false, fitAll = false, initialCenter = null, locateOnFocus = false,
   replayable = false, route = null, ghost = null, onToggleFullscreen, fullscreen = false, controlsBottom = 12,
   controlsAtTop = false, controlsArrive, controlsAbove, style,
 }: Props) {
@@ -144,7 +173,134 @@ export function RunMap({
     bottom: controlsAbove ? controlsAbove.value : controlsBottom,
     transform: [{ translateX: controlsArrive ? (1 - controlsArrive.value) * 34 : 0 }],
   }), [controlsAbove, controlsArrive, controlsBottom]);
+  // The credit rides with the controls, on the other side and a little
+  // higher, clear of the platform map's own logo in the corner.
+  const creditRide = useAnimatedStyle(() => ({
+    bottom: (controlsAbove && !controlsAtTop ? controlsAbove.value : controlsBottom) + CREDIT_LIFT,
+    transform: [{ translateX: controlsArrive ? (controlsArrive.value - 1) * 34 : 0 }],
+  }), [controlsAbove, controlsArrive, controlsBottom, controlsAtTop]);
   const [locating, setLocating] = useState(false);
+
+  /**
+   * The map turned the way the runner faces. The runner is then an arrow
+   * that always points up the screen, and the street ahead is the street
+   * above it, as on a satnav.
+   */
+  const headingUpWanted = follow && headingUpByDefault;
+  const [headingUp, setHeadingUp] = useState(headingUpWanted);
+  // Back to the default whenever it changes (a route chosen, following
+  // switched off), set during render rather than in an effect so the map
+  // never draws a frame the wrong way round.
+  const [headingUpFor, setHeadingUpFor] = useState(headingUpWanted);
+  if (headingUpFor !== headingUpWanted) {
+    setHeadingUpFor(headingUpWanted);
+    setHeadingUp(headingUpWanted);
+  }
+  /**
+   * Whether the runner has moved the map by hand. A camera that keeps
+   * chasing the runner while a finger drags it away makes the map shudder
+   * and impossible to look around; once dragged it stays put until the
+   * locate button brings it back.
+   */
+  const [detached, setDetached] = useState(false);
+  /** The phone's own fix, fresher than the track and there before the start. */
+  const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
+  const target = useRef<{ lat: number; lng: number } | null>(null);
+  const course = useRef<{ degrees: number; speed: number } | null>(null);
+  const compass = useRef<{ degrees: number } | null>(null);
+  /** Where the camera is now, eased towards the target a frame at a time. */
+  const shown = useRef<{ lat: number; lng: number; heading: number } | null>(null);
+  const frame = useRef<number | null>(null);
+  const steering = useRef(false);
+  const steer = headingUp && !detached;
+
+  /**
+   * Which way the runner faces: the compass, whenever the phone has one.
+   * Someone looking at the map holds the phone the way they face, and it
+   * answers at once. Never the compass and the GPS course by turns: held a
+   * little askew, the two disagree, and a map switching between them swings
+   * from one to the other. The course, a second late but blind to where the
+   * phone points, only stands in for a phone without a compass.
+   */
+  const facing = useCallback((): number | null => {
+    if (compass.current) return compass.current.degrees;
+    if (course.current && course.current.speed >= COURSE_MIN_SPEED) return course.current.degrees;
+    return shown.current?.heading ?? null;
+  }, []);
+
+  /**
+   * One frame of the camera's way to the runner. Set rather than animated:
+   * the map's own animations, asked for many times a second, cut each other
+   * off and jump, where small steps every frame read as one smooth turn.
+   */
+  const step = useCallback(function stepCamera() {
+    frame.current = null;
+    const spot = target.current;
+    const from = shown.current;
+    if (!steering.current || !spot || !from) return;
+    const goal = facing() ?? from.heading;
+    const turn = turnBetween(from.heading, goal);
+    const settled = Math.abs(turn) < 0.3
+      && Math.abs(spot.lat - from.lat) < CENTRE_SETTLED
+      && Math.abs(spot.lng - from.lng) < CENTRE_SETTLED;
+    shown.current = settled
+      ? { lat: spot.lat, lng: spot.lng, heading: goal }
+      : {
+          lat: from.lat + (spot.lat - from.lat) * CENTRE_EASE,
+          lng: from.lng + (spot.lng - from.lng) * CENTRE_EASE,
+          heading: (from.heading + turn * TURN_EASE + 360) % 360,
+        };
+    map.current?.setCamera({
+      center: { latitude: shown.current.lat, longitude: shown.current.lng },
+      heading: shown.current.heading,
+      pitch: HEADING_PITCH,
+    });
+    if (!settled) frame.current = requestAnimationFrame(stepCamera);
+  }, [facing]);
+
+  const wake = useCallback(() => {
+    if (steering.current && shown.current && frame.current === null) frame.current = requestAnimationFrame(step);
+  }, [step]);
+
+  useEffect(() => {
+    steering.current = steer;
+    if (!steer) return;
+    let cancelled = false;
+    const stop = watchCompass((degrees) => {
+      compass.current = { degrees };
+      wake();
+    });
+    // Eased from wherever the camera stands, so switching on turns the map
+    // rather than snapping it.
+    void map.current?.getCamera().then((camera) => {
+      if (cancelled) return;
+      shown.current = { lat: camera.center.latitude, lng: camera.center.longitude, heading: camera.heading };
+      wake();
+    }).catch(() => undefined);
+    return () => {
+      cancelled = true;
+      steering.current = false;
+      shown.current = null;
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      frame.current = null;
+      stop();
+    };
+  }, [steer, wake]);
+
+  const onUserLocation = useCallback((event: UserLocationChangeEvent) => {
+    const fix = event.nativeEvent.coordinate;
+    if (!fix) return;
+    course.current = fix.heading >= 0 ? { degrees: fix.heading, speed: fix.speed } : null;
+    target.current = { lat: fix.latitude, lng: fix.longitude };
+    setHere(target.current);
+    wake();
+  }, [wake]);
+
+  const toggleHeadingUp = () => {
+    if (headingUp) map.current?.animateCamera({ heading: 0, pitch: 0 }, { duration: 450 });
+    setDetached(false);
+    setHeadingUp(!headingUp);
+  };
 
   const empty = points.length === 0;
   const last = points.length ? points[points.length - 1] : null;
@@ -197,9 +353,10 @@ export function RunMap({
   const drawn = replay && head ? drawnSoFar(replay, head) : null;
 
   useEffect(() => {
-    if (!follow || !last) return;
+    // Turned with the runner, the camera is aimed by its own fixes instead.
+    if (!follow || !last || headingUp || detached) return;
     map.current?.animateCamera({ center: { latitude: last.lat, longitude: last.lng } }, { duration: 600 });
-  }, [follow, last]);
+  }, [follow, last, headingUp, detached]);
 
   // The fix lands after the map has mounted, so after initialRegion was read:
   // the camera has to be moved by hand. animateToRegion rather than
@@ -290,6 +447,9 @@ export function RunMap({
     (anchor
       ? { latitude: anchor.lat, longitude: anchor.lng, latitudeDelta: RUNNER_ZOOM, longitudeDelta: RUNNER_ZOOM }
       : PARIS);
+  const ign = useIgnCoverage({ lat: initialRegion.latitude, lng: initialRegion.longitude });
+  // Apple's shops and buildings drawn over a topo map turn it into a jumble.
+  const ignShown = useIgnChosen() && ign.covered;
 
   return (
     <View style={[styles.container, style]}>
@@ -299,11 +459,18 @@ export function RunMap({
         initialRegion={initialRegion}
         userInterfaceStyle={scheme}
         showsUserLocation={!fitAll}
+        onUserLocationChange={follow ? onUserLocation : undefined}
+        onPanDrag={follow && !detached ? () => setDetached(true) : undefined}
         showsMyLocationButton={false}
         showsCompass={false}
         pitchEnabled={false}
         onMapReady={frameTrack}
+        onRegionChangeComplete={ign.onRegionChangeComplete}
+        showsPointsOfInterests={!ignShown}
+        showsBuildings={!ignShown}
       >
+        <IgnTiles covered={ign.covered} />
+
         {/* Drawn first, so the track is drawn over it rather than under. */}
         {route && route.length > 1 && (
           <Polyline
@@ -343,7 +510,23 @@ export function RunMap({
           </Marker>
         )}
 
-        {/* The runner. A plain dot, because anything with a picture in it
+        {/* The runner, turned with the map: an arrow pointing up the screen,
+            which is the way they are going. Laid over the platform's own
+            dot, which says nothing about direction. */}
+        {headingUp && here && (
+          <Marker
+            coordinate={{ latitude: here.lat, longitude: here.lng }}
+            anchor={{ x: 0.5, y: 0.5 }}
+            tracksViewChanges={false}
+            zIndex={10}
+          >
+            <View style={[styles.arrow, { backgroundColor: literalColors.track[scheme] }]}>
+              <Ionicons name="navigate" size={15} color={literalColors.background[scheme]} style={styles.arrowIcon} />
+            </View>
+          </Marker>
+        )}
+
+        {/* The replay's head. A plain dot, because anything with a picture in it
             would be redrawn from scratch on every one of its twenty-five
             moves a second. */}
         {head && (
@@ -356,6 +539,8 @@ export function RunMap({
           </Marker>
         )}
       </MapView>
+
+      <IgnCredit covered={ign.covered} style={creditRide} />
 
       <Animated.View style={[styles.controls, controlsAtTop ? styles.controlsTop : ride]}>
         <View style={styles.controlStack}>
@@ -388,9 +573,28 @@ export function RunMap({
             <Ionicons name={fullscreen ? "contract" : "expand"} size={19} color={colors.text} />
           </Pressable>
         )}
+        {follow && (
+          <Pressable
+            onPress={toggleHeadingUp}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: headingUp }}
+            accessibilityLabel={s.headingUp}
+            hitSlop={8}
+            style={({ pressed }) => [styles.control, pressed && styles.controlPressed]}
+          >
+            <Ionicons
+              name={headingUp ? "navigate" : "navigate-outline"}
+              size={19}
+              color={headingUp ? colors.accent : colors.text}
+            />
+          </Pressable>
+        )}
         {!fitAll && (
         <Pressable
-          onPress={() => void recentreByHand()}
+          onPress={() => {
+            setDetached(false);
+            if (!headingUp) void recentreByHand();
+          }}
           accessibilityRole="button"
           accessibilityLabel={s.recenter}
           // 44 points across, plus slop: below that the target gets hard to
@@ -447,6 +651,14 @@ const styles = StyleSheet.create({
     width: 13, height: 13, borderRadius: 6.5,
     backgroundColor: "#ffffff", borderWidth: 3.5,
   },
+  // The size of the platform's dot and its halo, so it covers it whole.
+  arrow: {
+    width: 28, height: 28, borderRadius: 14,
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 3, borderColor: "#ffffff",
+  },
+  // Ionicons' arrow points to the top right; turned back, it points ahead.
+  arrowIcon: { transform: [{ rotate: "-45deg" }], marginTop: 1 },
   ghost: { width: 13, height: 13, borderRadius: 6.5, borderWidth: 2.5, opacity: 0.6 },
   // In its own corner, twelve points in from both edges, which is where the
   // map's own controls sit on the other side.
@@ -459,7 +671,7 @@ const styles = StyleSheet.create({
   // phone and the status bar is sitting in it.
   readoutBelowStatusBar: { top: CONTROLS_TOP },
   readoutText: {
-    color: colors.text, fontSize: 14.5, fontFamily: font.semibold,
+    color: colors.text, fontSize: 13, fontFamily: font.semibold,
     fontVariant: ["tabular-nums"],
   },
 });

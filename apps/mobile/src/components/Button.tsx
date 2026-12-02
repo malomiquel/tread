@@ -13,8 +13,10 @@ interface Props {
 }
 
 /**
- * Flat, near square corners, no shadow. A small radius reads as a control; a
- * large one reads as a sticker.
+ * A pill, flat, no shadow: the one shape every control shares, from the
+ * header's buttons to the tab bar. The secondary one is a filled `sunken`
+ * pill rather than an outline, so a pair of buttons reads as two controls
+ * of different weight, not one solid and one drawn.
  */
 export function Button({ label, onPress, variant = "primary", disabled, style }: Props) {
   return (
@@ -41,17 +43,17 @@ export function Button({ label, onPress, variant = "primary", disabled, style }:
 const styles = StyleSheet.create({
   base: {
     flex: 1,
-    minHeight: 50,
-    borderRadius: 6,
+    minHeight: 52,
+    borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 18,
   },
   primary: { backgroundColor: colors.accent },
-  secondary: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.hairline },
-  danger: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.dangerSoft },
+  secondary: { backgroundColor: colors.sunken },
+  danger: { backgroundColor: colors.background, borderWidth: 1.5, borderColor: colors.dangerSoft },
   disabled: { opacity: 0.35 },
-  label: { color: colors.text, fontSize: 18, fontFamily: font.semibold, letterSpacing: 0.3 },
-  labelPrimary: { color: colors.accentText, fontFamily: font.bold },
+  label: { color: colors.text, fontSize: 16, fontFamily: font.semibold },
+  labelPrimary: { color: colors.accentText },
   labelDanger: { color: colors.danger },
 });

@@ -58,14 +58,14 @@ const styles = StyleSheet.create({
   ruled: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.hairline },
   ruledGlass: { borderLeftColor: colors.glassRule },
   value: {
-    color: colors.text, fontSize: 22, fontFamily: font.semibold, letterSpacing: -0.4,
+    color: colors.text, fontSize: 16.5, fontFamily: font.display, letterSpacing: -0.3,
     fontVariant: ["tabular-nums"],
   },
   onStage: { color: colors.onStage },
-  unit: { color: colors.subtle, fontSize: 13, fontFamily: font.medium, letterSpacing: 0 },
+  unit: { color: colors.subtle, fontSize: 11.5, fontFamily: font.medium, letterSpacing: 0 },
   unitGlass: { color: colors.onStage, opacity: 0.7 },
   label: {
-    color: colors.subtle, fontSize: 10.5, fontFamily: font.semibold, letterSpacing: 1.2,
+    color: colors.subtle, fontSize: 10, fontFamily: font.semibold, letterSpacing: 1.2,
     textTransform: "uppercase",
   },
   labelGlass: { color: colors.onStage, opacity: 0.65 },

@@ -26,6 +26,7 @@ import { CONTROL_SIZE, CONTROLS_TOP, useTabBarBottom } from "@/lib/layout";
 import { locationAccess, useInitialLocation } from "@/lib/location";
 import { ghostAt, ghostGapS } from "@tread/core/ghost";
 import { turnName } from "@tread/core/guidance";
+import { climbAhead, planGapS, plannedPace } from "@tread/core/raceDay";
 import { drawnLine, type RoutePoint } from "@tread/core/route";
 import { measure } from "@tread/core/goals";
 import { setSport, toggleVoice, useSettings, weeklyGoal } from "@/lib/settings";
@@ -38,7 +39,9 @@ import {
 } from "@/lib/tracker";
 import { formatTemperature, useCurrentWeather, weatherIcon, weatherLine } from "@/lib/weather";
 import { findSession } from "@/lib/sessionLibrary";
-import { isPaced, sessionName, stepLabel, stepRemaining } from "@tread/core/workout";
+import {
+  isPaced, rpeName, rpeWithZone, sessionEffort, sessionName, stepLabel, stepRemaining,
+} from "@tread/core/workout";
 
 const recordStrings = defineStrings({
   fr: {
@@ -89,7 +92,7 @@ const recordStrings = defineStrings({
     speed: "Vitesse",
     elevation: "Dénivelé",
     thisWeek: "Cette semaine",
-    goalPercent: (percent: number) => `· objectif ${percent} %`,
+    goalPercent: (percent: number) => (percent >= 100 ? "· objectif atteint" : `· ${percent} % de l'objectif`),
     weekRuns: (count: number) => `· ${plural(count, "sortie", "sorties")}`,
     start: "Démarrer",
     pause: "Pause",
@@ -99,6 +102,12 @@ const recordStrings = defineStrings({
     ghostBehind: (gap: string) => `${gap} de retard`,
     ghostLevel: "à égalité",
     ghostOnly: (gap: string) => `Record · ${gap}`,
+    planAhead: (gap: string) => `${gap} d'avance sur ton plan`,
+    planBehind: (gap: string) => `${gap} de retard sur ton plan`,
+    planLevel: "dans ton plan",
+    lapOf: (lap: number, laps: number) => `Tour ${lap}/${laps}`,
+    climbSoon: (inM: string, length: string, grade: string) => `Montée dans ${inM} · ${length} à ${grade}`,
+    climbOn: (left: string, cost: number) => `En montée · encore ${left} · ${cost} s prévues`,
     routeTurn: (direction: string, metres: string) => `${direction.charAt(0).toUpperCase()}${direction.slice(1)} dans ${metres}`,
     routeOff: (metres: string) => `Hors parcours · à ${metres}`,
     routeDone: "Parcours terminé",
@@ -155,7 +164,7 @@ const recordStrings = defineStrings({
     speed: "Speed",
     elevation: "Elevation",
     thisWeek: "This week",
-    goalPercent: (percent: number) => `· goal ${percent} %`,
+    goalPercent: (percent: number) => (percent >= 100 ? "· goal reached" : `· ${percent} % of goal`),
     weekRuns: (count: number) => `· ${plural(count, "run", "runs")}`,
     start: "Start",
     pause: "Pause",
@@ -165,6 +174,12 @@ const recordStrings = defineStrings({
     ghostBehind: (gap: string) => `${gap} behind`,
     ghostLevel: "level",
     ghostOnly: (gap: string) => `Best · ${gap}`,
+    planAhead: (gap: string) => `${gap} ahead of your plan`,
+    planBehind: (gap: string) => `${gap} behind your plan`,
+    planLevel: "on your plan",
+    lapOf: (lap: number, laps: number) => `Lap ${lap}/${laps}`,
+    climbSoon: (inM: string, length: string, grade: string) => `Climb in ${inM} · ${length} at ${grade}`,
+    climbOn: (left: string, cost: number) => `Climbing · ${left} to go · ${cost} s allowed`,
     routeTurn: (direction: string, metres: string) => `${direction.charAt(0).toUpperCase()}${direction.slice(1)} in ${metres}`,
     routeOff: (metres: string) => `Off route · ${metres} away`,
     routeDone: "Route complete",
@@ -572,7 +587,11 @@ export default function RecordScreen() {
   const sessionLine = (() => {
     if (!session) return null;
     if (!recording) {
-      const paceWords = tracker.sessionPaceSKm === null ? "" : ` · ${formatPace(tracker.sessionPaceSKm)}${paceUnit()}`;
+      // A trail session says its effort where a road one says its pace.
+      const effort = sessionEffort(session);
+      const paceWords = tracker.sessionPaceSKm !== null
+        ? ` · ${formatPace(tracker.sessionPaceSKm)}${paceUnit()}`
+        : effort !== null ? ` · ${rpeName(effort)}` : "";
       return `${s.sessionBlocks(sessionName(session), session.steps.length)}${paceWords}`;
     }
     if (!step) return s.sessionDone(sessionName(session));
@@ -585,12 +604,17 @@ export default function RecordScreen() {
       ? `${Math.round(left.metres)} m`
       : formatDuration(Math.ceil(left.seconds ?? 0));
     const blockPace = paceForStep(step, tracker.sessionPaceSKm);
-    const paceWords = blockPace === null ? "" : ` · ${formatPace(blockPace)}${paceUnit()}`;
+    const paceWords = blockPace !== null
+      ? ` · ${formatPace(blockPace)}${paceUnit()}`
+      : step.rpe !== undefined ? ` · ${rpeName(step.rpe)}` : "";
     return `${tracker.stepIndex + 1}/${session.steps.length} · ${stepLabel(step)}${paceWords} · ${remaining}`;
   })();
 
   /** The pace to hold now, measured against on the dashboard as the voice does. */
-  const targetPace = heldPace(session, tracker.stepIndex, tracker.sessionPaceSKm, settings.targetPaceSKm);
+  const racePlan = recording && !riding ? tracker.racePlan : null;
+  const planSpot = racePlan && tracker.guidance && !tracker.guidance.off ? tracker.guidance.alongM : null;
+  const planPace = racePlan && planSpot !== null ? plannedPace(racePlan, planSpot) : null;
+  const targetPace = heldPace(session, tracker.stepIndex, tracker.sessionPaceSKm, settings.targetPaceSKm, planPace);
   const nextStep = session?.steps[tracker.stepIndex + 1] ?? null;
   const block: DashboardBlock | null = (() => {
     if (!session || !step) return null;
@@ -610,6 +634,7 @@ export default function RecordScreen() {
       next: nextStep ? stepLabel(nextStep) : null,
       easy: !isPaced(step),
       walk: step.effort === "walk",
+      effort: step.rpe !== undefined ? rpeWithZone(step.rpe) : null,
     };
   })();
 
@@ -645,6 +670,24 @@ export default function RecordScreen() {
       : gapS > 0
         ? s.ghostAhead(gapText(Math.round(gapS)))
         : s.ghostBehind(gapText(Math.round(-gapS)));
+  // Against the race plan, when the route has one: it is what the runner
+  // came to hold, so it wins the room over the record on this route.
+  const planGap = racePlan && planSpot !== null ? Math.round(planGapS(racePlan, planSpot, duration)) : null;
+  const planWords = planGap === null
+    ? null
+    : Math.abs(planGap) < 3
+      ? s.planLevel
+      : planGap > 0 ? s.planAhead(gapText(planGap)) : s.planBehind(gapText(-planGap));
+  const climb = racePlan && planSpot !== null ? climbAhead(racePlan, planSpot) : null;
+  const climbWords = climb === null
+    ? null
+    : climb.inM > 0
+      ? s.climbSoon(
+        shortDistance(climb.inM),
+        shortDistance(climb.climb.toM - climb.climb.fromM),
+        `${Math.round(climb.climb.grade * 100)} %`,
+      )
+      : s.climbOn(shortDistance(climb.climb.toM - planSpot!), climb.climb.costS);
   const followLine = guidance === null
     ? gapWords === null ? null : s.ghostOnly(gapWords)
     : guidance.off
@@ -653,7 +696,12 @@ export default function RecordScreen() {
         ? s.routeDone
         : guidance.next && guidance.next.inM <= 200
           ? s.routeTurn(turnName(guidance.next.direction), shortDistance(guidance.next.inM))
-          : `${s.routeLeft(formatDistance(guidance.leftM))}${gapWords ? ` · ${gapWords}` : ""}`;
+          : climbWords
+            ?? [
+              guidance.laps > 1 ? s.lapOf(guidance.lap, guidance.laps) : null,
+              s.routeLeft(formatDistance(guidance.leftM)),
+              planWords ?? gapWords,
+            ].filter(Boolean).join(" · ");
   const guideLine = sessionLine ?? lapLine ?? followLine;
   const routeWarning = sessionLine === null && lapLine === null && guidance?.off === true;
 
@@ -787,6 +835,8 @@ export default function RecordScreen() {
       <RunMap
         points={tracker.points}
         follow
+        // Following a route is a satnav's job: the map turns the way you go.
+        headingUp={routeLine !== null}
         route={routeLine}
         ghost={ghostSpot}
         initialCenter={coords}
@@ -1267,7 +1317,7 @@ const styles = StyleSheet.create({
   },
   toggleDot: { position: "absolute", top: 5, right: 5, width: 6, height: 6, borderRadius: 3 },
   toggleName: {
-    fontSize: 11, fontFamily: font.semibold, letterSpacing: 0.2,
+    fontSize: 10, fontFamily: font.semibold, letterSpacing: 0.2,
     maxWidth: CONTROL_SIZE - 4, textAlign: "center",
   },
 
@@ -1286,9 +1336,9 @@ const styles = StyleSheet.create({
   stateLine: { flex: 1, minWidth: 0 },
   liveWeather: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   liveWeatherText: {
-    color: colors.muted, fontSize: 14.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
+    color: colors.muted, fontSize: 13, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
-  state: { color: colors.muted, fontSize: 14.5, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
+  state: { color: colors.muted, fontSize: 13, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
   stateWeak: { color: colors.warning },
   // A session line is instruction rather than commentary, so it is given
   // the accent and the app's heavier face.
@@ -1311,7 +1361,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5, borderColor: colors.subtle,
   },
   pillDanger: { borderColor: colors.danger },
-  pillText: { fontSize: 18, fontFamily: font.semibold, letterSpacing: 0.3 },
+  pillText: { fontSize: 16, fontFamily: font.semibold, letterSpacing: 0.3 },
   controlLayer: {
     position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
@@ -1338,7 +1388,7 @@ const styles = StyleSheet.create({
   play: { marginLeft: 2 },
 
   weather: { flexDirection: "row", alignItems: "center", gap: 6 },
-  weatherText: { color: colors.muted, fontSize: 14.5, fontFamily: font.medium, flexShrink: 1 },
+  weatherText: { color: colors.muted, fontSize: 13, fontFamily: font.medium, flexShrink: 1 },
 
-  error: { color: colors.danger, fontSize: 15 },
+  error: { color: colors.danger, fontSize: 14, fontFamily: font.medium },
 });

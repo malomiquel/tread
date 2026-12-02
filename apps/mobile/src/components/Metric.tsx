@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   right: { alignItems: "flex-end" },
   label: {
     color: colors.subtle,
-    fontSize: 11.5,
+    fontSize: 10.5,
     fontFamily: font.semibold,
     letterSpacing: 1.3,
     textTransform: "uppercase",
@@ -64,17 +64,17 @@ const styles = StyleSheet.create({
   rowRight: { justifyContent: "flex-end" },
   value: {
     color: colors.text,
-    fontSize: 32,
-    fontFamily: font.semibold,
-    letterSpacing: -0.9,
+    fontSize: 23.5,
+    fontFamily: font.display,
+    letterSpacing: -0.5,
     fontVariant: ["tabular-nums"],
   },
-  large: { fontSize: 86, fontFamily: font.bold, letterSpacing: -1.5, lineHeight: 89 },
+  large: { fontSize: 63.5, fontFamily: font.display, letterSpacing: -1.3, lineHeight: 66 },
   // No family here on purpose: these only narrow the base style, and naming
   // one would quietly drop the weight it inherits from it.
-  valueCompact: { fontSize: 22, letterSpacing: -0.4 },
-  labelCompact: { fontSize: 11, letterSpacing: 0.9 },
-  unitCompact: { fontSize: 13 },
-  unit: { color: colors.subtle, fontSize: 14, fontFamily: font.semibold },
-  unitLarge: { fontSize: 20 },
+  valueCompact: { fontSize: 17, letterSpacing: -0.3 },
+  labelCompact: { fontSize: 10, letterSpacing: 0.9 },
+  unitCompact: { fontSize: 11.5 },
+  unit: { color: colors.subtle, fontSize: 12.5, fontFamily: font.semibold },
+  unitLarge: { fontSize: 17 },
 });

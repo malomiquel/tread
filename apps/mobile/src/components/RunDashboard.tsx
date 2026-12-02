@@ -61,6 +61,12 @@ export interface DashboardBlock {
   easy: boolean;
   /** A walking block, in a beginner's run-walk. */
   walk: boolean;
+  /**
+   * The effort the block asks for, already worded ("effort 7/10 · Z4
+   * Threshold"), on a trail session run by effort rather than pace; null on
+   * the road.
+   */
+  effort: string | null;
 }
 
 interface Props {
@@ -76,6 +82,9 @@ interface Props {
 }
 
 const SPRING = { damping: 20, stiffness: 180 };
+
+/** A label that opens a line, "effort 7/10" becoming "Effort 7/10". */
+const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 const MARKER = 24;
 
 /**
@@ -143,15 +152,20 @@ export function RunDashboard({
   // No reading yet, in the first seconds or after a pause: saying "on pace"
   // there would be a verdict on nothing.
   const measuring = target !== null && currentPaceSKm === null;
+  // A trail block carries an effort instead of a pace: the chip says the
+  // effort to hold, never a verdict, because a pace on a slope means nothing.
+  const effort = target === null ? block?.effort ?? null : null;
   const verdict = paused !== null
     ? paused
     : measuring
     ? s.measuring
+    : effort !== null ? capitalise(effort)
     : block?.walk ? s.walk : state === "free" && block ? s.easy : s[state];
   const icon = paused !== null
     ? "pause"
     : measuring
     ? "time-outline"
+    : effort !== null ? "pulse"
     : block?.walk ? "walk-outline"
     : state === "slow" ? "arrow-up" : state === "fast" ? "arrow-down" : state === "free" ? "pulse" : "checkmark";
   const drift = off && paused === null
@@ -221,14 +235,14 @@ const styles = StyleSheet.create({
     alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8,
     height: 40, paddingHorizontal: 18, borderRadius: 20,
   },
-  chipText: { color: colors.accentText, fontSize: 18, fontFamily: font.semibold },
-  chipDrift: { color: colors.accentText, fontSize: 16, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
+  chipText: { color: colors.accentText, fontSize: 16, fontFamily: font.semibold },
+  chipDrift: { color: colors.accentText, fontSize: 14.5, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
   paceBlock: { alignItems: "center" },
   paceLabel: {
-    color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold, letterSpacing: 1.3, textTransform: "uppercase",
+    color: colors.subtle, fontSize: 10.5, fontFamily: font.semibold, letterSpacing: 1.3, textTransform: "uppercase",
   },
-  pace: { fontSize: 104, lineHeight: 110, fontFamily: font.bold, letterSpacing: -2, fontVariant: ["tabular-nums"] },
-  paceUnit: { color: colors.subtle, fontSize: 16, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
+  pace: { fontSize: 77, lineHeight: 81.5, fontFamily: font.bold, letterSpacing: -1.5, fontVariant: ["tabular-nums"] },
+  paceUnit: { color: colors.subtle, fontSize: 14.5, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
   gaugeWrap: { gap: 8 },
   hidden: { opacity: 0 },
   gauge: { height: 12, borderRadius: 6, backgroundColor: colors.sunken, justifyContent: "center", alignItems: "center" },
@@ -237,16 +251,16 @@ const styles = StyleSheet.create({
   marker: { width: MARKER, height: MARKER, borderRadius: MARKER / 2, borderWidth: 4, borderColor: colors.background },
   gaugeLabels: { flexDirection: "row", justifyContent: "space-between" },
   gaugeLabel: {
-    color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase",
+    color: colors.subtle, fontSize: 10.5, fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase",
   },
   blockCard: { gap: 6, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.sunken },
   blockHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
   blockIndex: {
-    color: colors.subtle, fontSize: 12, fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase",
+    color: colors.subtle, fontSize: 11, fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase",
   },
-  blockLeft: { color: colors.accent, fontSize: 15, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
-  blockLabel: { color: colors.text, fontSize: 21, fontFamily: font.bold, letterSpacing: -0.3 },
+  blockLeft: { color: colors.accent, fontSize: 13.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
+  blockLabel: { color: colors.text, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3 },
   track: { height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: colors.hairline },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
-  blockNext: { color: colors.muted, fontSize: 14.5, fontFamily: font.regular },
+  blockNext: { color: colors.muted, fontSize: 13, fontFamily: font.regular },
 });

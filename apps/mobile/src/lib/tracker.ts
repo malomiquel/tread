@@ -9,7 +9,7 @@ import {
   createRun, finishRun, insertPoints, markPlanSessionDone, readRoute, readRun, routeRecords, setRunWeather,
 } from "./db";
 import { ghostGapS, ghostOf, type Ghost } from "@tread/core/ghost";
-import { coversRoute, drawnLine } from "@tread/core/route";
+import { coversRoute, drawnLine, repeatLine } from "@tread/core/route";
 import { syncRunToHealth } from "./health";
 import { defineStrings } from "@tread/core/i18n";
 import { autoName } from "@tread/core/format";
@@ -20,9 +20,11 @@ import { makeCopy } from "./safetyCopy";
 import { toPaceUnits, unitLengthM } from "@tread/core/units";
 import {
   announceAutoPause, announceKilometre, announceLap, announceOffRoute, announcePace, announceRideSplit,
-  announceRouteDone, announceStep, announceTurn, stopSpeaking,
+  announceRouteDone, announceRouteLap, announceStep, announceTurn, stopSpeaking,
 } from "./feedback";
 import { locate, nextTurn, OFF_ROUTE_M, routeLine, turnName, type RouteLine, type TurnDirection } from "@tread/core/guidance";
+import { plannedPace, type RacePlan } from "@tread/core/raceDay";
+import { lapsOf, planFor, readRacePlan } from "./racePlan";
 import {
   currentPace, elevationGainM, fastestKmS, isAcceptable, paceSecPerKm, splits, totalDistanceM,
   type TrackPoint,
@@ -33,7 +35,7 @@ import { paceDrift } from "@tread/core/pace";
 import { getSettings, setSport } from "./settings";
 import { weatherAt, type Weather } from "./weather";
 import {
-  hasSinglePace, isPaced, stepIsDone, stepLabel, type RanBlock, type Session, type Step,
+  hasSinglePace, isEffortSession, isPaced, stepIsDone, stepLabel, type RanBlock, type Session, type Step,
 } from "@tread/core/workout";
 
 export const TASK_NAME = "tread-gps-tracking";
@@ -51,6 +53,9 @@ export interface Guidance {
   /** The next turn and how far to it, or null past the last one. */
   next: { direction: TurnDirection; inM: number } | null;
   done: boolean;
+  /** The lap under way, and how many, on a loop run several times (1 of 1 otherwise). */
+  lap: number;
+  laps: number;
 }
 
 export interface TrackerState {
@@ -108,6 +113,11 @@ export interface TrackerState {
    */
   ghost: Ghost | null;
   /**
+   * The race plan set on the route being run, or null: the pace for each
+   * kilometre of the course, and the clock it should be reached at.
+   */
+  racePlan: RacePlan | null;
+  /**
    * The run the tracker closed by itself at the end of its route, for the
    * run screen to open. Survives the reset that follows, until read.
    */
@@ -119,7 +129,7 @@ const IDLE: TrackerState = {
   status: "idle", runId: null, sport: "running", points: [], segment: 0, startedAt: null,
   bankedS: 0, segmentStartedAt: null, announcedKm: 0,
   session: null, planOrder: null, sessionPaceSKm: null, stepIndex: 0, stepStartM: 0, stepStartS: 0, blocks: [],
-  accuracyM: null, backgroundMode: false, autoPaused: false, routeId: null, laps: [], guidance: null, ghost: null, autoFinished: null, error: null,
+  accuracyM: null, backgroundMode: false, autoPaused: false, routeId: null, laps: [], guidance: null, ghost: null, racePlan: null, autoFinished: null, error: null,
 };
 
 /** How many points may sit in memory before they are flushed to disk. */
@@ -300,8 +310,15 @@ export function heldPace(
   stepIndex: number,
   sessionPaceSKm: number | null,
   settingsPaceSKm: number | null,
+  planPaceSKm: number | null = null,
 ): number | null {
-  if (!session) return settingsPaceSKm;
+  // A race plan on the route sets the pace kilometre by kilometre, slower
+  // where the course climbs; the runner's single target would fight it.
+  if (!session) return planPaceSKm ?? settingsPaceSKm;
+  // A trail session is run by effort: the same effort is a different pace on
+  // every metre of slope, so no pace is held, the runner's own setting
+  // included, and the voice never calls one too slow on a climb.
+  if (isEffortSession(session)) return null;
   // Only through the blocks a pace is held in. A long run warms up and cools
   // down around its pace, and nobody wants to be told they are running their
   // warm-up too slowly.
@@ -317,7 +334,10 @@ function checkPace(): void {
   const { voice, targetPaceSKm: settingsPace } = getSettings();
   // A pace to hold is a runner's: on a bike the road sets the speed.
   if (state.status !== "running" || state.sport === "cycling") return;
-  const targetPaceSKm = heldPace(state.session, state.stepIndex, state.sessionPaceSKm, settingsPace);
+  const planPace = state.racePlan && state.guidance && !state.guidance.off
+    ? plannedPace(state.racePlan, state.guidance.alongM)
+    : null;
+  const targetPaceSKm = heldPace(state.session, state.stepIndex, state.sessionPaceSKm, settingsPace, planPace);
   if (targetPaceSKm === null) return;
 
   const now = Date.now();
@@ -568,7 +588,7 @@ export async function start(): Promise<void> {
       ...(shelved ? { session: null, planOrder: null, sessionPaceSKm: null } : {}),
       status: "running", runId, sport, points: [], segment: 0, startedAt,
       bankedS: 0, segmentStartedAt: startedAt, announcedKm: 0,
-      stepIndex: 0, stepStartM: 0, stepStartS: 0, blocks: [], laps: [], guidance: null, ghost: null,
+      stepIndex: 0, stepStartM: 0, stepStartS: 0, blocks: [], laps: [], guidance: null, ghost: null, racePlan: null,
       backgroundMode: false, autoPaused: false,
       // Taken now rather than at the finish: the route is what was run,
       // even if the map was cleared on the way.
@@ -577,6 +597,7 @@ export async function start(): Promise<void> {
     const { session } = state;
     if (session) announceStep(stepLabel(session.steps[0]), getSettings().voice, paceForStep(session.steps[0], state.sessionPaceSKm));
     // Not awaited: the run starts now, and the guidance joins it once read.
+    routeLaps = 1;
     void loadGuidance(runId, state.routeId);
     void loadGhost(runId, state.routeId);
     // One clock for both: the session needs it because a block measured in
@@ -619,7 +640,18 @@ let guide: {
   /** Turns already announced, by where they are. */
   announced: Set<number>;
   doneAnnounced: boolean;
+  /** One lap of the loop, in metres, and how many the line holds. */
+  lapM: number;
+  laps: number;
+  lap: number;
 } | null = null;
+
+/**
+ * How many laps of its route this run was asked for. A run of several laps
+ * is not counted as a run of the route: its time is not one lap's, and the
+ * route's record and ghost must stay comparable from one run to the next.
+ */
+let routeLaps = 1;
 
 /** Seconds off the route before being told: a GPS jump is not a wrong turn. */
 const OFF_FOR_MS = 10_000;
@@ -643,6 +675,8 @@ const FINISH_WITHIN_M = 8;
 async function loadGhost(runId: number, routeId: number | null): Promise<void> {
   if (routeId === null) return;
   try {
+    // Several laps of a loop are not raced against one lap's best.
+    if ((await readRacePlan(routeId)).laps > 1) return;
     const record = (await routeRecords(state.sport)).get(routeId);
     if (!record) return;
     const best = await readRun(record.best.id);
@@ -657,11 +691,19 @@ async function loadGuidance(runId: number, routeId: number | null): Promise<void
   guide = null;
   if (routeId === null) return;
   const route = await readRoute(routeId).catch(() => null);
-  const line = route ? routeLine(drawnLine(route)) : null;
+  if (!route) return;
+  const stored = await readRacePlan(route.id).catch(() => null);
+  const laps = stored ? lapsOf(route, stored) : 1;
+  // The loop laid end to end as many times as asked: one line to follow.
+  const line = routeLine(repeatLine(drawnLine(route), laps));
   if (!line || state.runId !== runId) return;
+  routeLaps = laps;
   guide = {
     runId, line, lastAlongM: null, offSince: null, offAnnounced: false, announced: new Set(), doneAnnounced: false,
+    lapM: line.totalM / laps, laps, lap: 1,
   };
+  const plan = stored?.goalS ? planFor(route, { ...stored, goalS: stored.goalS }) : null;
+  if (plan && state.runId === runId) publish({ racePlan: plan });
 }
 
 /**
@@ -692,6 +734,13 @@ function followRoute(point: TrackPoint): void {
   }
 
   const along = guide.lastAlongM ?? position.alongM;
+  if (guide.laps > 1) {
+    const lap = Math.min(guide.laps, Math.floor(along / guide.lapM) + 1);
+    if (lap > guide.lap) {
+      guide.lap = lap;
+      announceRouteLap(lap, guide.laps, voice);
+    }
+  }
   const next = nextTurn(line, along);
   if (next && !guide.offAnnounced && next.inM <= TURN_CUE_M && !guide.announced.has(next.turn.alongM)) {
     guide.announced.add(next.turn.alongM);
@@ -717,6 +766,8 @@ function followRoute(point: TrackPoint): void {
       off: guide.offAnnounced,
       next: next ? { direction: next.turn.direction, inM: next.inM } : null,
       done,
+      lap: guide.lap,
+      laps: guide.laps,
     },
   });
 }
@@ -742,7 +793,7 @@ export function clearAutoFinished(): void {
 
 /** The route this run counts for, if it covered enough of the one it started on. */
 async function coveredRoute(runM: number): Promise<number | null> {
-  if (state.routeId === null) return null;
+  if (state.routeId === null || routeLaps > 1) return null;
   const route = await readRoute(state.routeId).catch(() => null);
   return route && coversRoute(runM, route.distanceM) ? route.id : null;
 }

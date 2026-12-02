@@ -48,23 +48,23 @@ for every one of those and a page laid out for a thumb. The web app is
 written for a large screen instead, and shares everything that is not UI
 through `@tread/core`.
 
-### Accounts and sync: Supabase, Prisma, Better Auth
+### Accounts and sync: Neon, Prisma, Better Auth
 
 Decided on 2026-11-19, replacing "no backend yet". The phone stays
 local-first: SQLite on the device is the source, the app works signed out,
 and the safety copy still goes to the runner's own cloud. Signed in, it also
 sends its history to a Tread account, which the web app reads.
 
-- **Postgres on Supabase** (project `tread`, eu-west-3), used as a plain
-  database: no Supabase Auth, no Data API. Every table has row level
-  security switched on and no policy, so the anon and authenticated roles
-  read nothing; only the web app's server, connecting as the owner, does.
+- **Postgres on Neon** (project `tread`, Frankfurt, through the Vercel
+  Marketplace), moved from Supabase on 2026-12-02: Supabase's free tier
+  paused the project whenever it sat idle, and nothing of Supabase beyond
+  Postgres was used. Every table keeps row level security switched on with
+  no policy, a guard from the Supabase days that costs nothing.
 - **Prisma 7** in `packages/db`: `schema.prisma`, migrations, and the client
-  with the `pg` driver adapter. Both connect as `tread_app`, a role made for
-  this server alone, which owns its tables: the app through the transaction
-  pooler (`DATABASE_URL`, port 6543), migrations through the session pooler
-  (`DIRECT_URL`, port 5432; the direct host is IPv6 only). TLS is verified
-  against Supabase's own root authority, bundled in `packages/db/src/supabaseCa.ts`.
+  with the `pg` driver adapter. The app goes through Neon's pooler
+  (`DATABASE_URL`), migrations straight to the database
+  (`DATABASE_URL_UNPOOLED`). Both are set on Vercel by the Neon integration;
+  Neon's certificates are public, so `sslmode=require` is all TLS needs.
 - **Better Auth**, e-mail and password, with its Prisma adapter, mounted in
   the web app at `/api/auth`. The phone signs in through the same endpoints
   with `@better-auth/expo`, its session in the keychain (`expo-secure-store`).
@@ -103,7 +103,7 @@ stored with the outing, so the profile never reads tracks.
 
 The web app runs on Vercel (project `tread-web`, root directory `apps/web`,
 https://tread-web-omega.vercel.app). Its environment holds `DATABASE_URL`,
-`DIRECT_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`; `.vercelignore`
+`DATABASE_URL_UNPOOLED` (with the rest of the Neon integration's), `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`; `.vercelignore`
 keeps the phone app's native folders out of the upload. A release build of
 the phone app talks to that address, a development build to localhost.
 
@@ -173,8 +173,8 @@ From the root:
 | `pnpm start` | Metro for the phone app, port 8082 |
 | `pnpm web` | The web app, http://localhost:3020 |
 | `pnpm landing` | The landing page, http://localhost:3021 |
-| `pnpm db:migrate` | A new Prisma migration, against `DIRECT_URL` (`packages/db/.env`), and the client regenerated |
-| `pnpm db:deploy` | The migrations applied to the database (Supabase) |
+| `pnpm db:migrate` | A new Prisma migration, against `DATABASE_URL_UNPOOLED` (`packages/db/.env`), and the client regenerated |
+| `pnpm db:deploy` | The migrations applied to the database (Neon) |
 | `npm run deploy:ios` | Release build on the plugged-in iPhone (`apps/mobile/scripts/deploy-ios.sh`) |
 | `pnpm typecheck` | `tsc --noEmit` in every package |
 | `pnpm lint` | `expo lint` in the phone app |

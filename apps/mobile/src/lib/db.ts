@@ -6,7 +6,7 @@ import { Platform } from "react-native";
 import { autoName } from "@tread/core/format";
 import { elevationGainM, fastestKmS, paceSecPerKm, segments, totalDistanceM, type TrackPoint } from "@tread/core/geo";
 import {
-  normaliseDays, type Done, type Exertion, type Goal, type PerWeek, type PlannedSession,
+  normaliseDays, type Done, type Exertion, type PerWeek, type PlanGoal, type PlannedSession,
 } from "@tread/core/plan";
 import { ofSport, parseTags, readActivity, type ActivityType, type RunTag, type Sport } from "@tread/core/activity";
 import { parseGroups, type CustomSession, type DraftGroup } from "@tread/core/customSession";
@@ -15,13 +15,15 @@ import { parseHeart, type Heart } from "@tread/core/heart";
 import { parseLaps, type LapMark } from "@tread/core/laps";
 import type { ImportedRun } from "@tread/core/healthImport";
 import { forgetPhotos, parsePhotos } from "./photos";
+import { pictureUri } from "./picture";
 import type { EditedRun } from "@tread/core/runEdit";
 import type { Shoe } from "@tread/core/shoes";
-import { parseRoute, routeDistanceM, type Route, type StoredRoute } from "@tread/core/route";
+import { parseRoute, routeDistanceM, type Route, type RoutePoint, type StoredRoute } from "@tread/core/route";
 import {
-  TRANSFER_FORMAT, TRANSFER_VERSION, type Restored, type Transfer, type TransferRun, type TransferSession,
-  type TransferShoe,
+  RACE_PLAN_PREFIX, TRANSFER_FORMAT, TRANSFER_VERSION, type Restored, type Transfer, type TransferRun,
+  type TransferSession, type TransferShoe,
 } from "@tread/core/transfer";
+import { isNewerRace, readRaceSettings, type RaceSettings } from "@tread/core/raceDay";
 import { parseWeather, type Weather } from "./weather";
 import { currentEffort, currentSession, currentSessionId, type RanBlock } from "@tread/core/workout";
 
@@ -618,6 +620,8 @@ export async function dataSummary(): Promise<Record<string, number | null>> {
     sessions: await one("SELECT TOTAL(LENGTH(name || groups_json)) AS v FROM custom_sessions"),
     shoes: await one("SELECT TOTAL(LENGTH(name) + start_m + limit_m + retired + is_default) AS v FROM shoes"),
     settings: await one("SELECT TOTAL(LENGTH(key || value)) AS v FROM settings WHERE key NOT LIKE 'backup%' AND key NOT IN ('healthAnchor', 'accountSync', 'accountSyncedRuns')"),
+    // A goal moved by fifteen seconds keeps its length: the stamp is what changes.
+    races: await one("SELECT TOTAL(json_extract(value, '$.changedAt')) AS v FROM settings WHERE key LIKE 'racePlan.%' AND json_valid(value)"),
   };
 }
 
@@ -884,16 +888,19 @@ export async function everythingForTransfer(): Promise<Transfer> {
 export async function transferExtras(): Promise<Omit<Transfer, "runs">> {
   const plan = await activePlan();
   const done = plan ? await planDone(plan.id) : new Map<number, Done>();
+  const stored = await readSettings();
   return {
     format: TRANSFER_FORMAT,
     version: TRANSFER_VERSION,
     exportedAt: Date.now(),
     routes: (await listRoutes()).map((route) => ({
+      id: route.id,
       name: route.name,
       createdAt: route.createdAt,
       waypoints: route.waypoints,
       legs: route.legs,
       place: route.place,
+      ...(raceOfRoute(stored, route.id) ? { race: raceOfRoute(stored, route.id) } : {}),
     })),
     sessions: await listCustomSessionsForTransfer(),
     shoes: (await listShoes()).map((shoe): TransferShoe => ({
@@ -954,6 +961,34 @@ export async function restoreTransfer(transfer: Transfer): Promise<Restored> {
     shoeIds.set(shoe.id, Number(result.lastInsertRowId));
   }
 
+  // A route is recognised by its name and the moment it was drawn, so the
+  // same file read twice adds it once. Its creation date is kept: the list is
+  // ordered by it, and a route drawn last spring is not new.
+  // Before the runs, so each can name the route it followed here: its id on
+  // the old phone is only a name in the file.
+  let routes = 0;
+  const routeIds = new Map<number, number>();
+  for (const route of transfer.routes) {
+    const existing = await db.getFirstAsync<{ id: number }>(
+      "SELECT id FROM routes WHERE created_at = ? AND name = ?", route.createdAt, route.name,
+    );
+    if (existing) {
+      if (route.id !== undefined) routeIds.set(route.id, existing.id);
+      await mergeRace(existing.id, route.race);
+      continue;
+    }
+    const shape = { waypoints: route.waypoints, legs: route.legs };
+    const inserted = await db.runAsync(
+      "INSERT INTO routes (name, created_at, distance_m, waypoints, legs, place, preview)"
+      + " VALUES (?, ?, ?, ?, ?, ?, NULL)",
+      route.name, route.createdAt, routeDistanceM(shape),
+      JSON.stringify(route.waypoints), JSON.stringify(route.legs), route.place,
+    );
+    if (route.id !== undefined) routeIds.set(route.id, Number(inserted.lastInsertRowId));
+    await mergeRace(Number(inserted.lastInsertRowId), route.race);
+    routes += 1;
+  }
+
   for (const run of transfer.runs) {
     const existing = await db.getFirstAsync<{ id: number }>(
       "SELECT id FROM runs WHERE started_at = ?", run.startedAt,
@@ -968,7 +1003,7 @@ export async function restoreTransfer(transfer: Transfer): Promise<Restored> {
     await db.runAsync(
       "UPDATE runs SET ended_at = ?, distance_m = ?, duration_s = ?, avg_pace_s_km = ?, name = ?,"
       + " elevation_gain_m = ?, fastest_km_s = ?, cadence_spm = ?, exertion = ?, session_id = ?,"
-      + " session_blocks = ?, weather = ?, heart = ?, laps = ?, shoe_id = ?, activity = ?, tags = ?, note = ? WHERE id = ?",
+      + " session_blocks = ?, weather = ?, heart = ?, laps = ?, shoe_id = ?, route_id = ?, activity = ?, tags = ?, note = ? WHERE id = ?",
       run.endedAt, run.distanceM, run.durationS, run.avgPaceSKm, run.name,
       run.elevationGainM, run.fastestKmS, run.cadenceSpm, run.exertion, run.sessionId,
       run.blocks?.length ? JSON.stringify(run.blocks) : null,
@@ -976,31 +1011,13 @@ export async function restoreTransfer(transfer: Transfer): Promise<Restored> {
       run.heart ? JSON.stringify(run.heart) : null,
       run.laps?.length ? JSON.stringify(run.laps) : null,
       run.shoeId == null ? null : shoeIds.get(run.shoeId) ?? null,
+      run.routeId == null ? null : routeIds.get(run.routeId) ?? null,
       run.activity && run.activity !== "run" ? readActivity(run.activity) : null,
       run.tags?.length ? JSON.stringify(parseTags(JSON.stringify(run.tags))) : null,
       typeof run.note === "string" && run.note.trim() ? run.note : null,
       id,
     );
     added += 1;
-  }
-
-  // A route is recognised by its name and the moment it was drawn, so the
-  // same file read twice adds it once. Its creation date is kept: the list is
-  // ordered by it, and a route drawn last spring is not new.
-  let routes = 0;
-  for (const route of transfer.routes) {
-    const existing = await db.getFirstAsync<{ id: number }>(
-      "SELECT id FROM routes WHERE created_at = ? AND name = ?", route.createdAt, route.name,
-    );
-    if (existing) continue;
-    const shape = { waypoints: route.waypoints, legs: route.legs };
-    await db.runAsync(
-      "INSERT INTO routes (name, created_at, distance_m, waypoints, legs, place, preview)"
-      + " VALUES (?, ?, ?, ?, ?, ?, NULL)",
-      route.name, route.createdAt, routeDistanceM(shape),
-      JSON.stringify(route.waypoints), JSON.stringify(route.legs), route.place,
-    );
-    routes += 1;
   }
 
   // Kept under the same id when it is free, since runs name the session they
@@ -1070,7 +1087,7 @@ const toRoute = (row: RouteRow): StoredRoute => ({
   createdAt: row.created_at,
   distanceM: row.distance_m,
   place: row.place,
-  preview: row.preview,
+  preview: pictureUri(row.preview),
   ...parseRoute(row.waypoints, row.legs),
 });
 
@@ -1275,6 +1292,16 @@ export async function updateRoute(
     name, routeDistanceM(route), JSON.stringify(route.waypoints), JSON.stringify(route.legs),
     look.place, look.preview, id,
   );
+  // A redrawn course has another profile: its race plan asks for it again.
+  const planKey = `racePlan.${id}`;
+  const plan = (await readSettings())[planKey];
+  if (plan) {
+    try {
+      await writeSetting(planKey, JSON.stringify({ ...JSON.parse(plan), elevation: null }));
+    } catch {
+      // An unreadable plan is read as empty anyway.
+    }
+  }
 }
 
 /**
@@ -1294,6 +1321,99 @@ export async function renameRoute(id: number, name: string): Promise<void> {
   await getDb().runAsync("UPDATE routes SET name = ? WHERE id = ?", name.trim(), id);
 }
 
+/** A route as the account keeps it, read back by the phone. */
+export interface AccountRoute {
+  name: string;
+  createdAt: number;
+  waypoints: RoutePoint[];
+  legs: RoutePoint[][];
+  place: string | null;
+  /** The race planned on it on the web or another phone, if any. */
+  race?: unknown;
+}
+
+/**
+ * The race planned on a route, as it travels: what was decided, without the
+ * profile, which each side asks for itself. Undefined when nothing was.
+ */
+function raceOfRoute(settings: Record<string, string>, routeId: number): RaceSettings | undefined {
+  const raw = settings[`${RACE_PLAN_PREFIX}${routeId}`];
+  if (!raw) return undefined;
+  try {
+    return readRaceSettings(JSON.parse(raw)) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Take in a race decided elsewhere when it is newer than the one here. The
+ * profile kept on this phone stays: the course has not changed.
+ */
+async function mergeRace(routeId: number, incoming: unknown): Promise<void> {
+  const race = readRaceSettings(incoming);
+  if (!race) return;
+  const planKey = `${RACE_PLAN_PREFIX}${routeId}`;
+  const raw = (await readSettings())[planKey];
+  let held: Record<string, unknown> = {};
+  try {
+    held = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+  } catch {
+    held = {};
+  }
+  if (!isNewerRace(race, readRaceSettings(held))) return;
+  await writeSetting(planKey, JSON.stringify({ ...held, ...race }));
+}
+
+/**
+ * Take in the routes the account holds: the ones drawn or imported on the
+ * web, changes made to them there, and the ones deleted there.
+ *
+ * A route is the same route on both sides when it was made at the same
+ * moment: the phone sends its routes keyed on that, and the web makes its
+ * own the same way. Run only right after this phone's own routes have been
+ * sent, so what comes back is never older than what is here.
+ */
+export async function mergeAccountRoutes(
+  remote: { routes: readonly AccountRoute[]; deleted: readonly number[] },
+): Promise<{ added: number; changed: number; removed: number }> {
+  const db = getDb();
+  let added = 0;
+  let changed = 0;
+  let removed = 0;
+  for (const route of remote.routes) {
+    const local = await db.getFirstAsync<RouteRow>("SELECT * FROM routes WHERE created_at = ?", route.createdAt);
+    const shape = { waypoints: route.waypoints, legs: route.legs };
+    if (!local) {
+      const inserted = await db.runAsync(
+        "INSERT INTO routes (name, created_at, distance_m, waypoints, legs, place, preview)"
+        + " VALUES (?, ?, ?, ?, ?, ?, NULL)",
+        route.name, route.createdAt, routeDistanceM(shape),
+        JSON.stringify(route.waypoints), JSON.stringify(route.legs), route.place,
+      );
+      await mergeRace(Number(inserted.lastInsertRowId), route.race);
+      added += 1;
+      continue;
+    }
+    await mergeRace(local.id, route.race);
+    const sameShape = local.waypoints === JSON.stringify(route.waypoints) && local.legs === JSON.stringify(route.legs);
+    if (sameShape && local.name === route.name && (local.place ?? null) === route.place) continue;
+    // A new shape makes the old picture wrong; a new name alone does not.
+    await updateRoute(local.id, route.name, shape, {
+      place: route.place,
+      preview: sameShape ? pictureUri(local.preview) : null,
+    });
+    changed += 1;
+  }
+  for (const createdAt of remote.deleted) {
+    const local = await db.getFirstAsync<{ id: number }>("SELECT id FROM routes WHERE created_at = ?", createdAt);
+    if (!local) continue;
+    await deleteRoute(local.id);
+    removed += 1;
+  }
+  return { added, changed, removed };
+}
+
 export async function deleteRoute(id: number): Promise<void> {
   const route = await readRoute(id);
   // Its runs stay, as runs that followed no route: one of them may well be
@@ -1301,6 +1421,8 @@ export async function deleteRoute(id: number): Promise<void> {
   // exists could not be.
   await getDb().runAsync("UPDATE runs SET route_id = NULL WHERE route_id = ?", id);
   await getDb().runAsync("DELETE FROM routes WHERE id = ?", id);
+  // Its race plan goes with it: nothing would show it again.
+  await deleteSettings([`racePlan.${id}`]);
   if (route?.preview) forgetPicture(route.preview);
 }
 
@@ -1312,8 +1434,10 @@ export async function deleteRoute(id: number): Promise<void> {
  * that can happen here is one orphaned picture; the worst the other way round
  * is a route nobody can get rid of.
  */
-function forgetPicture(uri: string): void {
+function forgetPicture(stored: string): void {
   try {
+    const uri = pictureUri(stored);
+    if (!uri) return;
     const file = new File(uri);
     if (file.exists) file.delete();
   } catch {
@@ -1636,7 +1760,7 @@ async function recoverInterruptedRuns(): Promise<void> {
 /** A programme as it was generated, with the race it is aimed at. */
 export interface StoredPlan {
   id: number;
-  goal: Goal;
+  goal: PlanGoal;
   raceAt: number;
   weeks: number;
   perWeek: PerWeek;
@@ -1685,7 +1809,7 @@ export async function activePlan(): Promise<StoredPlan | null> {
   const perWeek = ([1, 2, 3, 4] as const).find((n) => n === row.per_week) ?? 3;
   return {
     id: row.id,
-    goal: row.goal as Goal,
+    goal: row.goal as PlanGoal,
     raceAt: row.race_at,
     weeks: row.weeks,
     perWeek,
@@ -1699,7 +1823,7 @@ export async function activePlan(): Promise<StoredPlan | null> {
 }
 
 export interface NewPlan {
-  goal: Goal;
+  goal: PlanGoal;
   raceAt: number;
   weeks: number;
   perWeek: PerWeek;

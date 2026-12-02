@@ -252,12 +252,12 @@ const styles = StyleSheet.create({
   sheet: { width: "100%", maxWidth: 380, ...floatingShadow },
   panel: { borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16, gap: 10 },
   title: {
-    color: colors.subtle, fontSize: 11, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 10, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase",
   },
   list: { maxHeight: 420 },
   group: {
-    color: colors.subtle, fontSize: 11, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 10, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase", paddingTop: 14, paddingBottom: 6,
   },
   edit: {
@@ -271,9 +271,9 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.55 },
   rowText: { flex: 1, gap: 2 },
-  name: { color: colors.text, fontSize: 17, fontFamily: font.semibold, letterSpacing: -0.2 },
+  name: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold, letterSpacing: -0.1 },
   nameOn: { color: colors.accent },
-  detail: { color: colors.muted, fontSize: 13.5, fontFamily: font.regular },
+  detail: { color: colors.muted, fontSize: 12, fontFamily: font.regular },
 
   pace: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12,
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   paceValue: {
-    color: colors.text, fontSize: 19, fontFamily: font.semibold,
+    color: colors.text, fontSize: 17, fontFamily: font.semibold,
     minWidth: 62, textAlign: "center", fontVariant: ["tabular-nums"],
   },
   // Greyed rather than blank: the figure shows what the first tap would pick,

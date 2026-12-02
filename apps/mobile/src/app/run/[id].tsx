@@ -20,7 +20,10 @@ import { exertionName, type Exertion } from "@tread/core/plan";
 import { deleteRun, effortRecords, listRuns, readRoute, readRun, routeRecords, type RouteRecord, renameRun, type Run, setRunExertion, setRunHeart, planSessionOfRun,
   saveRunAsRoute,
 } from "@/lib/db";
-import { RunCard } from "@/components/RunCard";
+import { CardBack, RunCard } from "@/components/RunCard";
+import { PressableScale } from "@/components/PressableScale";
+import { TiltCard } from "@/components/TiltCard";
+import { cardHref } from "@/lib/cardStage";
 import { cardsOf } from "@tread/core/card";
 import { viewShot } from "@/lib/viewShot";
 import { placeName } from "@/lib/location";
@@ -28,9 +31,10 @@ import { autoRouteName, routeFromLine, runLine } from "@tread/core/route";
 import {
   autoName, formatDate, formatDistance, formatDuration, formatElevation, formatEnergy, formatPace, formatSpeed,
 } from "@tread/core/format";
-import { elevationProfile, splits, topSpeedMs, type TrackPoint } from "@tread/core/geo";
+import { effortKm, elevationChangeM, elevationProfile, splits, topSpeedMs, type TrackPoint } from "@tread/core/geo";
 import { gradeAdjustedPace } from "@tread/core/gradePace";
 import { lapsOf, type Lap } from "@tread/core/laps";
+import { pausedS, pausesOf } from "@tread/core/pauses";
 import { findSession } from "@/lib/sessionLibrary";
 import { effortName, sessionName, vmaFromBlocks, type RanBlock } from "@tread/core/workout";
 import { gpxFileName, toGpx } from "@tread/core/gpx";
@@ -56,7 +60,6 @@ type Loaded = { run: Run; points: TrackPoint[] };
 const runStrings = defineStrings({
   fr: {
     notFound: "Sortie introuvable.",
-    pageTitle: { running: "Course", cycling: "Vélo" } as Record<Sport, string>,
     shareUnavailable: "Partage indisponible",
     shareUnavailableBody: "Impossible d'ouvrir la feuille de partage sur cet appareil.",
     exportFailed: "Export impossible",
@@ -81,6 +84,8 @@ const runStrings = defineStrings({
     avgPace: "Allure moyenne",
     gradePace: "Allure ajustée pente",
     elevationGain: "Dénivelé positif",
+    elevationLoss: "Dénivelé négatif",
+    effortKm: "Km-effort",
     bestSplit: (unit: string): string => (unit === "km" ? "Meilleur km" : "Meilleur mile"),
     avgSpeed: "Vitesse moyenne",
     topSpeed: "Vitesse max",
@@ -108,8 +113,12 @@ const runStrings = defineStrings({
     routeFirst: "premier passage sur ce parcours",
     routeBehind: (gap: string) => `+${gap} sur ton record`,
     record: "Record",
-    splits: "Fractionnés",
+    splits: "Temps intermédiaires",
     card: "Carte",
+    cardWaiting: "Ta carte t'attend",
+    cardTurn: "Touche pour la retourner",
+    cardSeen: "Ta carte",
+    cardAgain: "Touche pour la revoir",
     shareCard: "Partager la carte",
     cardImageFailed: "Image impossible",
     vma: "VMA estimée",
@@ -118,7 +127,12 @@ const runStrings = defineStrings({
     lapName: (number: number) => `Tour ${number}`,
     lapRest: "Jusqu'à l'arrivée",
     fastestLap: "le plus rapide",
-    gpsPoints: (n: number) => `${n} points GPS enregistrés`,
+    totalTime: "Temps total",
+    paused: (count: number) => `${count} pause${count > 1 ? "s" : ""}`,
+    realPace: "Allure avec pauses",
+    realSpeed: "Vitesse avec pauses",
+    pauseAt: (distance: string) => `Au ${distance}`,
+    pauseAfter: (time: string) => `après ${time} de course`,
     copiedToHealth: (store: string) => `Copiée dans ${store}`,
     importedFrom: (store: string, source: string) => `Importée depuis ${store} · ${source}`,
     sending: "Envoi…",
@@ -143,7 +157,6 @@ const runStrings = defineStrings({
   },
   en: {
     notFound: "Outing not found.",
-    pageTitle: { running: "Run", cycling: "Ride" },
     shareUnavailable: "Sharing unavailable",
     shareUnavailableBody: "The share sheet can't be opened on this device.",
     exportFailed: "Couldn't export",
@@ -168,6 +181,8 @@ const runStrings = defineStrings({
     avgPace: "Average pace",
     gradePace: "Grade-adjusted pace",
     elevationGain: "Elevation gain",
+    elevationLoss: "Elevation loss",
+    effortKm: "Effort km",
     bestSplit: (unit: string): string => (unit === "km" ? "Best km" : "Best mile"),
     avgSpeed: "Average speed",
     topSpeed: "Top speed",
@@ -197,6 +212,10 @@ const runStrings = defineStrings({
     record: "Record",
     splits: "Splits",
     card: "Card",
+    cardWaiting: "Your card is waiting",
+    cardTurn: "Tap to turn it over",
+    cardSeen: "Your card",
+    cardAgain: "Tap to see it again",
     shareCard: "Share the card",
     cardImageFailed: "Couldn't make the image",
     vma: "Estimated MAS",
@@ -205,7 +224,12 @@ const runStrings = defineStrings({
     lapName: (number: number) => `Lap ${number}`,
     lapRest: "To the finish",
     fastestLap: "fastest",
-    gpsPoints: (n: number) => (n === 1 ? "1 GPS point recorded" : `${n} GPS points recorded`),
+    totalTime: "Total time",
+    paused: (count: number) => `${count} pause${count > 1 ? "s" : ""}`,
+    realPace: "Pace with stops",
+    realSpeed: "Speed with stops",
+    pauseAt: (distance: string) => `At ${distance}`,
+    pauseAfter: (time: string) => `after ${time} of running`,
     copiedToHealth: (store: string) => `Copied to ${store}`,
     importedFrom: (store: string, source: string) => `Imported from ${store} · ${source}`,
     sending: "Sending…",
@@ -316,7 +340,7 @@ export default function RunDetailScreen() {
   const s = useStrings(runStrings);
   // undefined while loading, null when not found.
   const [data, setData] = useState<Loaded | null | undefined>(undefined);
-  const { privacyRadiusM } = useSettings();
+  const { privacyRadiusM, cardsSeenThrough } = useSettings();
   /** Which run holds the record over each distance, to mark this one's. */
   const [recordHolders, setRecordHolders] = useState<Record<string, number>>({});
   const [beats, setBeats] = useState<Beat[]>([]);
@@ -377,6 +401,7 @@ export default function RunDetailScreen() {
     });
     return () => { active = false; };
   }, [id]);
+
 
   /**
    * Ask Health what this run's heart did, whenever the run has no answer yet.
@@ -485,10 +510,21 @@ export default function RunDetailScreen() {
   ].filter(Boolean).join(" · ");
   const kilometres = splits(points, unitLengthM());
   const laps = lapsOf(run.laps, run.distanceM, run.durationS);
+  // The stops, read back from the track: the duration above is time moving,
+  // and the total beside it is what the clock on the wall said.
+  const pauses = pausesOf(points);
+  const stoppedS = pausedS(pauses);
   const vma = vmaFromBlocks(run.sessionId, run.blocks);
   // Only where the hills made a difference worth reading: on the flat it is
   // the pace again, and a second figure saying the same thing is noise.
   const gradePace = (run.elevationGainM ?? 0) >= 20 ? gradeAdjustedPace(points, run.durationS) : null;
+  // What a hilly run asks of the legs: the way down as well as the way up,
+  // and the distance the climb is worth (a kilometre per 100 m, as trail
+  // races are rated). Read from the track, so only where there is one and
+  // the hills were real.
+  const hilly = !riding && (run.elevationGainM ?? 0) >= 20 && points.length > 1;
+  const descentM = hilly ? elevationChangeM(points).lossM : null;
+  const effort = hilly ? effortKm(run.distanceM, run.elevationGainM ?? 0) : null;
   const showGradePace = !riding && gradePace !== null && run.avgPaceSKm !== null && Math.abs(gradePace - run.avgPaceSKm) >= 3;
   // Only worth pointing out among two full laps or more.
   const fullLaps = laps.filter((lap) => !lap.partial && lap.paceSKm !== null);
@@ -543,6 +579,9 @@ export default function RunDetailScreen() {
   // Null until Health has answered, and null for good if it has no weight on
   // file: an invented figure would be worse than a missing one.
   const energyKcal = weightKg === null ? null : outingEnergyKcal(run.activity, run.distanceM, run.durationS, weightKg);
+  // The figures that follow the map, when the run has any.
+  const hasMoreFigures = (descentM !== null && effort !== null) || energyKcal !== null
+    || run.cadenceSpm !== null || showGradePace || weather !== null || run.heart !== null;
 
   /**
    * Writes the run as GPX into the cache and hands it to the share sheet.
@@ -733,10 +772,11 @@ export default function RunDetailScreen() {
       {/* Just finished, the page is closed with "Done", in the corner where
           back usually is: back would return to the empty run screen, the one
           place nobody wants to be once they have stopped. */}
+      {/* No title in the bar: the run's own name stands just under it, larger. */}
       <Stack.Screen
         options={from !== undefined
           ? {
-            title: s.pageTitle[sport],
+            title: "",
             headerBackVisible: false,
             gestureEnabled: false,
             headerRight: () => (
@@ -745,7 +785,7 @@ export default function RunDetailScreen() {
               </Pressable>
             ),
           }
-          : { title: s.pageTitle[sport] }}
+          : { title: "" }}
       />
 
       <View style={styles.heading}>
@@ -795,6 +835,28 @@ export default function RunDetailScreen() {
         <DropdownMenu items={actions} accessibilityLabel={s.actions[sport]} />
       </View>
 
+      {/* Straight off a run, its card waits face down at the top of the page:
+          the one thing here that was not there before the run. */}
+      {from !== undefined && card ? (
+        <PressableScale
+          onPress={() => router.push(cardHref([{ kind: "run", runId: run.id }], { seenThrough: run.id }))}
+          accessibilityRole="button"
+          style={styles.cardPrompt}
+        >
+          <View style={styles.cardPromptText}>
+            <Text style={styles.cardPromptLabel}>
+              {cardsSeenThrough !== null && cardsSeenThrough >= run.id ? s.cardSeen : s.cardWaiting}
+            </Text>
+            <Text style={styles.cardPromptTitle}>
+              {cardsSeenThrough !== null && cardsSeenThrough >= run.id ? s.cardAgain : s.cardTurn}
+            </Text>
+          </View>
+          <View style={styles.cardPromptBack}>
+            <CardBack small />
+          </View>
+        </PressableScale>
+      ) : null}
+
       <View style={styles.section}>
         <Metric label={s.distance} value={formatDistance(run.distanceM)} unit={distanceUnit()} large />
         <View style={styles.row}>
@@ -805,6 +867,16 @@ export default function RunDetailScreen() {
             <Metric label={s.avgPace} value={formatPace(run.avgPaceSKm)} unit={paceUnit()} />
           )}
         </View>
+        {pauses.length > 0 ? (
+          <View style={styles.row}>
+            <Metric label={s.totalTime} value={formatDuration(run.durationS + stoppedS)} />
+            {riding ? (
+              <Metric label={s.realSpeed} value={formatSpeed(run.distanceM / (run.durationS + stoppedS))} unit={speedUnit()} />
+            ) : (
+              <Metric label={s.realPace} value={formatPace((run.durationS + stoppedS) / (run.distanceM / 1000))} unit={paceUnit()} />
+            )}
+          </View>
+        ) : null}
         {run.elevationGainM !== null && (
           <View style={styles.row}>
             <Metric label={s.elevationGain} value={formatElevation(run.elevationGainM)} unit={elevationUnit()} />
@@ -815,13 +887,33 @@ export default function RunDetailScreen() {
             ) : null}
           </View>
         )}
-        {/* A ride already leads with its speed; a run gives it here, beside its pace. */}
-        {!riding || energyKcal !== null ? (
+      </View>
+
+      {/* The map straight under the headline figures: where the run went
+          is the first thing anyone looks for after how far and how fast. */}
+      {/* A run typed in by hand has no track to draw. */}
+      {points.length > 1 ? (
+        <RunMap
+          points={points}
+          fitAll
+          replayable
+          onToggleFullscreen={() => setMapExpanded(true)}
+          style={styles.map}
+        />
+      ) : null}
+
+      {hasMoreFigures ? (
+      <View style={styles.section}>
+        {descentM !== null && effort !== null ? (
           <View style={styles.row}>
-            {riding ? null : <Metric label={s.avgSpeed} value={formatSpeed(avgSpeedMs)} unit={speedUnit()} />}
-            {energyKcal !== null ? (
-              <Metric label={s.estimatedCalories} value={formatEnergy(energyKcal)} unit="kcal" />
-            ) : null}
+            <Metric label={s.elevationLoss} value={formatElevation(descentM)} unit={elevationUnit()} />
+            {/* Kilometres on purpose: effort km are a rating, like a race's name. */}
+            <Metric label={s.effortKm} value={decimal(effort.toFixed(1))} unit="km" />
+          </View>
+        ) : null}
+        {energyKcal !== null ? (
+          <View style={styles.row}>
+            <Metric label={s.estimatedCalories} value={formatEnergy(energyKcal)} unit="kcal" />
           </View>
         ) : null}
         {run.cadenceSpm !== null || showGradePace ? (
@@ -876,6 +968,7 @@ export default function RunDetailScreen() {
           </View>
         )}
       </View>
+      ) : null}
 
       {/* Its own section rather than another pair of figures: five bars are a
           shape of an effort, and the shape is the point. A steady endurance
@@ -889,17 +982,6 @@ export default function RunDetailScreen() {
             {s.zoneNote(run.heart.maxHeartRate)}
           </Text>
         </View>
-      ) : null}
-
-      {/* A run typed in by hand has no track to draw. */}
-      {points.length > 1 ? (
-        <RunMap
-          points={points}
-          fitAll
-          replayable
-          onToggleFullscreen={() => setMapExpanded(true)}
-          style={styles.map}
-        />
       ) : null}
 
       {sharedPoints.length > 0 && (
@@ -1047,7 +1129,10 @@ export default function RunDetailScreen() {
       {card ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{s.card}</Text>
-          <RunCard ref={runCard} card={card} run={run} privacyRadiusM={privacyRadiusM} />
+          {/* Every card leans with the phone; the rarer ones also catch the light. */}
+          <TiltCard enabled>
+            <RunCard ref={runCard} card={card} run={run} privacyRadiusM={privacyRadiusM} />
+          </TiltCard>
           {viewShot() ? (
             <Button
               label={s.shareCard}
@@ -1091,6 +1176,24 @@ export default function RunDetailScreen() {
           <Text style={styles.sectionTitle}>{s.laps}</Text>
           {laps.map((lap) => (
             <LapRow key={lap.number} lap={lap} fastest={lap.number === fastestLap} words={s} />
+          ))}
+        </View>
+      )}
+
+      {pauses.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            {`${s.paused(pauses.length)} · ${formatDuration(Math.round(stoppedS))}`}
+          </Text>
+          {pauses.map((pause, index) => (
+            <View key={pause.afterS} style={styles.block}>
+              <Text style={styles.blockRank}>{index + 1}</Text>
+              <View style={styles.blockText}>
+                <Text style={styles.blockName}>{s.pauseAt(`${formatDistance(pause.atM)} ${distanceUnit()}`)}</Text>
+                <Text style={styles.blockDone}>{s.pauseAfter(formatDuration(Math.round(pause.afterS)))}</Text>
+              </View>
+              <Text style={styles.blockPace}>{formatDuration(Math.round(pause.durationS))}</Text>
+            </View>
           ))}
         </View>
       )}
@@ -1142,7 +1245,7 @@ export default function RunDetailScreen() {
       )}
 
       <View style={styles.footnotes}>
-        <Text style={styles.muted}>{points.length === 0 ? s.manual : s.gpsPoints(points.length)}</Text>
+        {points.length === 0 ? <Text style={styles.muted}>{s.manual}</Text> : null}
         {hasHealth && run.healthUuid && (
           <View style={styles.synced}>
             <Ionicons name="heart" size={12} color={colors.accent} />
@@ -1245,6 +1348,22 @@ const styles = StyleSheet.create({
     flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background,
   },
 
+  cardPrompt: {
+    flexDirection: "row", alignItems: "center", gap: 14, overflow: "hidden",
+    marginHorizontal: 12, marginTop: 4, marginBottom: 8, borderRadius: 20,
+    backgroundColor: colors.stage, paddingVertical: 14, paddingLeft: 16, paddingRight: 16,
+  },
+  cardPromptText: { flex: 1, gap: 2 },
+  cardPromptLabel: {
+    color: colors.onStage, opacity: 0.75, fontSize: 10.5, fontFamily: font.semibold,
+    letterSpacing: 1.3, textTransform: "uppercase",
+  },
+  cardPromptTitle: { color: colors.onStage, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3 },
+  // A card back in miniature, its frame against the stage.
+  cardPromptBack: {
+    width: 46, height: 64, borderRadius: 8, overflow: "hidden", borderWidth: 1, borderColor: colors.glassRule,
+    transform: [{ rotate: "-6deg" }],
+  },
   heading: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8,
     paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 13,
@@ -1260,21 +1379,21 @@ const styles = StyleSheet.create({
   },
   shareOff: { opacity: 0.35 },
   sharePressed: { backgroundColor: colors.sunken },
-  name: { color: colors.text, fontSize: 27, fontFamily: font.bold, letterSpacing: -0.6 },
-  date: { color: colors.subtle, fontSize: 14.5 },
-  onRoute: { color: colors.accent, fontSize: 14.5, fontFamily: font.semibold },
+  name: { color: colors.text, fontSize: 20, fontFamily: font.bold, letterSpacing: -0.4 },
+  date: { color: colors.subtle, fontSize: 13.5, fontFamily: font.regular },
+  onRoute: { color: colors.accent, fontSize: 13, fontFamily: font.semibold },
 
   // Set apart from the export and delete pair below it: closing a run and
   // disposing of one are not the same kind of act, and a button stacked
   // against those two reads as a third member of the group.
-  headerDone: { color: colors.accent, fontSize: 17, fontFamily: font.semibold },
+  headerDone: { color: colors.accent, fontSize: 15.5, fontFamily: font.semibold },
   validate: {
     paddingHorizontal: GUTTER, paddingTop: 20, paddingBottom: 22, gap: 7,
     marginBottom: 16,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline,
   },
   feelHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  feelEdit: { color: colors.accent, fontSize: 13, fontFamily: font.semibold },
+  feelEdit: { color: colors.accent, fontSize: 11.5, fontFamily: font.semibold },
   feelRow: { flexDirection: "row", gap: 8, paddingTop: 2 },
   feelLocked: { borderColor: "transparent", opacity: 0.45 },
   feel: {
@@ -1282,9 +1401,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline,
   },
   feelOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  feelLabel: { color: colors.muted, fontSize: 15.5, fontFamily: font.semibold },
+  feelLabel: { color: colors.muted, fontSize: 14, fontFamily: font.semibold },
   feelLabelOn: { color: colors.accentText },
-  feelName: { color: colors.subtle, fontSize: 12.5, fontFamily: font.regular, paddingTop: 6 },
+  feelName: { color: colors.subtle, fontSize: 11, fontFamily: font.regular, paddingTop: 6 },
 
 
   section: {
@@ -1292,7 +1411,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline,
   },
   sectionTitle: {
-    color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 10.5, fontFamily: font.semibold,
     letterSpacing: 1.3, textTransform: "uppercase",
   },
   row: { flexDirection: "row", gap: 16 },
@@ -1301,17 +1420,17 @@ const styles = StyleSheet.create({
   // Stated rather than shared: the five names have to line their bars up with
   // one another, and a column that sizes itself to its text would step in and
   // out down the list.
-  zoneName: { width: 108, color: colors.muted, fontSize: 14, fontFamily: font.medium },
+  zoneName: { width: 108, color: colors.muted, fontSize: 12.5, fontFamily: font.medium },
   zoneTrack: { flex: 1, height: 7, borderRadius: 3.5, backgroundColor: colors.sunken },
   zoneFill: { height: 7, borderRadius: 3.5, backgroundColor: colors.accent },
   zoneTime: {
-    width: 52, textAlign: "right", color: colors.text, fontSize: 14,
+    width: 52, textAlign: "right", color: colors.text, fontSize: 12.5,
     fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
-  zoneNote: { color: colors.subtle, fontSize: 13, fontFamily: font.regular, lineHeight: 19 },
+  zoneNote: { color: colors.subtle, fontSize: 11.5, fontFamily: font.regular, lineHeight: 17 },
 
   sky: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: -2 },
-  skyText: { color: colors.muted, fontFamily: font.medium, fontSize: 15.5 },
+  skyText: { color: colors.muted, fontFamily: font.medium, fontSize: 14 },
 
   map: { height: 260, borderRadius: 0, marginTop: 4 },
   fullMap: { flex: 1, backgroundColor: colors.background },
@@ -1321,23 +1440,23 @@ const styles = StyleSheet.create({
   // The number anchors the row: mid-list, a repetition is found by its rank
   // before it is found by its name.
   blockRank: {
-    color: colors.subtle, width: 19, fontSize: 12.5,
+    color: colors.subtle, width: 19, fontSize: 11,
     fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
   blockText: { flex: 1, gap: 1 },
-  blockName: { color: colors.text, fontSize: 14, fontFamily: font.semibold },
-  blockDone: { color: colors.muted, fontSize: 12, fontVariant: ["tabular-nums"] },
+  blockName: { color: colors.text, fontSize: 12.5, fontFamily: font.semibold },
+  blockDone: { color: colors.muted, fontSize: 12, fontFamily: font.regular, fontVariant: ["tabular-nums"] },
   vma: {
     flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10,
     padding: 14, borderRadius: 14, backgroundColor: colors.accentSoft,
   },
   vmaText: { flex: 1, gap: 2 },
-  vmaLabel: { color: colors.accent, fontSize: 16.5, fontFamily: font.semibold },
-  vmaDetail: { color: colors.muted, fontSize: 13.5, fontFamily: font.regular },
-  vmaValue: { color: colors.accent, fontSize: 26, fontFamily: font.bold, fontVariant: ["tabular-nums"] },
-  vmaUnit: { fontSize: 15, fontFamily: font.semibold },
+  vmaLabel: { color: colors.accent, fontSize: 15, fontFamily: font.semibold },
+  vmaDetail: { color: colors.muted, fontSize: 12, fontFamily: font.regular },
+  vmaValue: { color: colors.accent, fontSize: 19, fontFamily: font.bold, fontVariant: ["tabular-nums"] },
+  vmaUnit: { fontSize: 13.5, fontFamily: font.semibold },
   blockPace: {
-    color: colors.text, fontSize: 14, fontFamily: font.semibold,
+    color: colors.text, fontSize: 12.5, fontFamily: font.semibold,
     fontVariant: ["tabular-nums"],
   },
   // Only the efforts are tinted. Warm-ups and recoveries are there to be run,
@@ -1346,30 +1465,30 @@ const styles = StyleSheet.create({
 
   split: { flexDirection: "row", alignItems: "center", gap: 12 },
   effort: { flexDirection: "row", alignItems: "center", gap: 10 },
-  effortName: { flex: 1, color: colors.text, fontSize: 16, fontFamily: font.medium },
+  effortName: { flex: 1, color: colors.text, fontSize: 14.5, fontFamily: font.medium },
   effortTime: {
-    color: colors.text, fontSize: 17, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
+    color: colors.text, fontSize: 15.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
   recordChip: {
     paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.accentSoft,
   },
-  recordChipText: { color: colors.accent, fontSize: 12.5, fontFamily: font.semibold },
-  splitKm: { color: colors.muted, width: 52, fontFamily: font.regular, fontSize: 14, fontVariant: ["tabular-nums"] },
+  recordChipText: { color: colors.accent, fontSize: 11, fontFamily: font.semibold },
+  splitKm: { color: colors.muted, width: 52, fontFamily: font.regular, fontSize: 12.5, fontVariant: ["tabular-nums"] },
   barTrack: { flex: 1, height: 6, backgroundColor: colors.sunken, overflow: "hidden" },
   bar: { height: "100%", backgroundColor: colors.accentSoft },
   barBest: { backgroundColor: colors.accent },
   splitPace: {
     color: colors.text, width: 52, textAlign: "right",
-    fontSize: 15.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
+    fontSize: 14, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
   // "27,4 km/h" is wider than "4:35".
   splitSpeed: { width: 84 },
   best: { color: colors.accent },
 
   footnotes: { alignItems: "center", gap: 4, paddingVertical: 13 },
-  muted: { color: colors.subtle, fontFamily: font.regular, fontSize: 13.5, textAlign: "center" },
+  muted: { color: colors.subtle, fontFamily: font.regular, fontSize: 12, textAlign: "center" },
   synced: { flexDirection: "row", alignItems: "center", gap: 5 },
-  syncedText: { color: colors.accent, fontSize: 13.5, fontFamily: font.medium },
+  syncedText: { color: colors.accent, fontSize: 12, fontFamily: font.medium },
 
   backdrop: {
     flex: 1, backgroundColor: colors.scrim,
@@ -1379,11 +1498,11 @@ const styles = StyleSheet.create({
     width: "100%", backgroundColor: colors.background, borderRadius: 10, padding: 20, gap: 14,
     ...floatingShadow,
   },
-  dialogTitle: { color: colors.text, fontSize: 19, fontFamily: font.bold },
-  dialogHint: { color: colors.muted, fontSize: 14.5, fontFamily: font.regular, lineHeight: 19, marginTop: -4 },
+  dialogTitle: { color: colors.text, fontSize: 14, fontFamily: font.bold },
+  dialogHint: { color: colors.muted, fontSize: 13, fontFamily: font.regular, lineHeight: 17, marginTop: -4 },
   input: {
     backgroundColor: colors.background, borderRadius: 6, paddingHorizontal: 13, paddingVertical: 11,
-    fontFamily: font.regular, fontSize: 17, color: colors.text, borderWidth: 1, borderColor: colors.hairline,
+    fontFamily: font.regular, fontSize: 15.5, color: colors.text, borderWidth: 1, borderColor: colors.hairline,
   },
   dialogActions: { flexDirection: "row", gap: 10 },
 });

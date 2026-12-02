@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRef } from "react";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors, font } from "@/lib/theme";
 
 export interface Choice<T> {
@@ -25,8 +26,30 @@ interface Props<T> {
  * closes, and a tap outside closes without choosing.
  */
 export function ChoiceSheet<T>({ visible, title, choices, selected, onChoose, onClose }: Props<T>) {
+  /**
+   * The choice, held until the sheet has finished leaving the screen.
+   *
+   * Answered in the same frame as the close, a choice that presents a screen
+   * of its own (the file picker of a race's GPX) asks for it while this
+   * modal is still on top. iOS then refuses it without a word and the picker
+   * never settles: nothing opens, and the import stays "under way" for good.
+   * iOS says when the modal is gone; Android has no such conflict, so it
+   * answers at once. `DropdownMenu` does the same.
+   */
+  const pending = useRef<(() => void) | null>(null);
+  const choose = (value: T) => {
+    if (Platform.OS === "ios") pending.current = () => onChoose(value);
+    else onChoose(value);
+    onClose();
+  };
+  const dismissed = () => {
+    const answer = pending.current;
+    pending.current = null;
+    answer?.();
+  };
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onDismiss={dismissed}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         {/* Stops a tap inside the sheet from closing it. */}
         <Pressable onPress={() => undefined} style={styles.sheet}>
@@ -37,10 +60,7 @@ export function ChoiceSheet<T>({ visible, title, choices, selected, onChoose, on
               return (
                 <Pressable
                   key={String(choice.value)}
-                  onPress={() => {
-                    onChoose(choice.value);
-                    onClose();
-                  }}
+                  onPress={() => choose(choice.value)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
                   style={({ pressed }) => [styles.row, index > 0 && styles.rule, pressed && styles.pressed]}
@@ -69,13 +89,13 @@ const styles = StyleSheet.create({
     width: "100%", maxWidth: 380, borderRadius: 18, padding: 20, gap: 8,
     backgroundColor: colors.background,
   },
-  title: { color: colors.text, fontSize: 21, fontFamily: font.bold, letterSpacing: -0.3 },
+  title: { color: colors.text, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3 },
   list: { maxHeight: 420 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13 },
   rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   pressed: { opacity: 0.55 },
   text: { flex: 1, gap: 2 },
-  label: { color: colors.text, fontSize: 17, fontFamily: font.semibold },
+  label: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold },
   labelOn: { color: colors.accent },
-  detail: { color: colors.muted, fontSize: 13.5, fontFamily: font.regular },
+  detail: { color: colors.muted, fontSize: 12, fontFamily: font.regular },
 });

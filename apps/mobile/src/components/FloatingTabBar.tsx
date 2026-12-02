@@ -280,5 +280,5 @@ const styles = StyleSheet.create({
   // A play triangle centred geometrically reads as off-centre: its mass sits
   // left of its box.
   play: { marginLeft: 2 },
-  label: { fontSize: 11, fontFamily: font.semibold, letterSpacing: 0 },
+  label: { fontSize: 10, fontFamily: font.semibold, letterSpacing: 0 },
 });

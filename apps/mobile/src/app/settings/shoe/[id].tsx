@@ -145,12 +145,19 @@ export default function ShoeScreen() {
     || limitM !== (shoe?.limitM ?? DEFAULT_LIMIT_M)
   );
 
-  usePreventRemove(dirty && !written, ({ data }) => {
+  // The way out chosen, held until the guard has dropped: dispatched from the
+  // button with the guard still up, it was stopped again and asked again.
+  const [leaving, setLeaving] = useState<{ action: Parameters<typeof navigation.dispatch>[0] } | null>(null);
+  usePreventRemove(dirty && !written && leaving === null, ({ data }) => {
     Alert.alert(s.leaveTitle, s.leaveBody, [
       { text: s.stay, style: "cancel" },
-      { text: s.leave, style: "destructive", onPress: () => navigation.dispatch(data.action) },
+      { text: s.leave, style: "destructive", onPress: () => setLeaving({ action: data.action }) },
     ]);
   });
+
+  useEffect(() => {
+    if (leaving) navigation.dispatch(leaving.action);
+  }, [leaving, navigation]);
 
   // Left once the save has been rendered, so the guard above has let go.
   useEffect(() => {
@@ -309,21 +316,21 @@ export default function ShoeScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 48 },
-  input: { color: colors.text, fontSize: 17, fontFamily: font.semibold, paddingVertical: 13 },
+  input: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold, paddingVertical: 13 },
   wear: { paddingVertical: 14, gap: 8 },
-  wearFigure: { color: colors.text, fontSize: 19, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
+  wearFigure: { color: colors.text, fontSize: 17, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
   bar: { height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: colors.hairline },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
   fillWorn: { backgroundColor: colors.warning },
-  wearDetail: { color: colors.subtle, fontSize: 13.5, fontFamily: font.regular },
+  wearDetail: { color: colors.subtle, fontSize: 12, fontFamily: font.regular },
   stepper: { flexDirection: "row", alignItems: "center", gap: 2 },
-  headerSave: { color: colors.accent, fontSize: 17, fontFamily: font.semibold },
+  headerSave: { color: colors.accent, fontSize: 15.5, fontFamily: font.semibold },
   stepButton: {
     width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center", backgroundColor: colors.background,
   },
   stepValue: {
-    color: colors.text, fontSize: 15.5, fontFamily: font.semibold,
+    color: colors.text, fontSize: 14, fontFamily: font.semibold,
     minWidth: 66, textAlign: "center", fontVariant: ["tabular-nums"],
   },
   disabled: { opacity: 0.35 },

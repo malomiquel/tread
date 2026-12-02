@@ -217,21 +217,21 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center", gap: 18, padding: 28,
   },
   lede: {
-    color: colors.muted, fontFamily: font.regular, fontSize: 16,
-    textAlign: "center", lineHeight: 23,
+    color: colors.muted, fontFamily: font.regular, fontSize: 14.5,
+    textAlign: "center", lineHeight: 20.5,
   },
   frame: { backgroundColor: "#ffffff", padding: 18, borderRadius: 16 },
   countdown: {
-    color: colors.text, fontFamily: font.semibold, fontSize: 18,
+    color: colors.text, fontFamily: font.semibold, fontSize: 16,
     fontVariant: ["tabular-nums"],
   },
   note: {
-    color: colors.subtle, fontFamily: font.regular, fontSize: 13.5,
-    textAlign: "center", lineHeight: 20,
+    color: colors.subtle, fontFamily: font.regular, fontSize: 12,
+    textAlign: "center", lineHeight: 18,
   },
-  waiting: { color: colors.muted, fontFamily: font.regular, fontSize: 15.5 },
+  waiting: { color: colors.muted, fontFamily: font.regular, fontSize: 14 },
   over: {
-    color: colors.muted, fontFamily: font.regular, fontSize: 16,
-    textAlign: "center", lineHeight: 24,
+    color: colors.muted, fontFamily: font.regular, fontSize: 14.5,
+    textAlign: "center", lineHeight: 21.5,
   },
 });

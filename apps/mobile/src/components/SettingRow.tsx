@@ -88,8 +88,8 @@ const styles = StyleSheet.create({
   rowCentred: { justifyContent: "center" },
   pressed: { opacity: 0.6 },
   text: { flex: 1, gap: 1 },
-  label: { color: colors.text, fontSize: 16.5, fontFamily: font.medium },
+  label: { color: colors.text, fontSize: 15, fontFamily: font.medium },
   destructive: { color: colors.danger, flex: 0, fontFamily: font.semibold },
-  detail: { color: colors.subtle, fontSize: 14, fontFamily: font.regular, lineHeight: 19 },
-  value: { color: colors.muted, fontSize: 15.5, fontFamily: font.regular, maxWidth: 170 },
+  detail: { color: colors.subtle, fontSize: 12.5, fontFamily: font.regular, lineHeight: 17 },
+  value: { color: colors.muted, fontSize: 14, fontFamily: font.regular, maxWidth: 170 },
 });

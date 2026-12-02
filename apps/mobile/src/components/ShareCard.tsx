@@ -1,10 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
-import { forwardRef } from "react";
+import { forwardRef, useMemo } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
+import Svg, { Polyline } from "react-native-svg";
 import type { Run } from "@/lib/db";
 import { stepsFrom } from "@tread/core/cadence";
 import { fitRegion, regionAround, type MapRegion, type TrackPoint } from "@tread/core/geo";
+import { palette } from "@tread/core/palette";
+import { thumbnail } from "@tread/core/route";
 import {
   formatCount, formatDate, formatDistance, formatDuration, formatElevation, formatPace, formatSpeed,
 } from "@tread/core/format";
@@ -68,8 +71,31 @@ const cardStrings = defineStrings({
   en: { time: "TIME", pace: "PACE", speed: "SPEED", elevation: "ELEVATION", steps: "STEPS" },
 });
 
+/**
+ * What the run is printed over.
+ *
+ * - `map`: the map, photographed (the original card).
+ * - `photo`: one of the runner's photos, the outline drawn over it.
+ * - `stage`: the app's cobalt, lit from the top right, the outline large.
+ * - `clear`: nothing at all, a transparent picture to lay over a photo in a
+ *   story, the way a sticker is.
+ */
+export type ShareVariant = "map" | "photo" | "stage" | "clear";
+
+/** The ink a transparent picture is written in: white for a dark photo, blue for a light one. */
+export type ShareInk = "white" | "blue";
+
 interface Props {
   run: Run;
+  variant?: ShareVariant;
+  /** The photo behind a `photo` card. */
+  photoUri?: string | null;
+  /** The track, for the outline the variants without a map draw themselves. */
+  points?: TrackPoint[];
+  /** The ink of a `clear` picture. */
+  ink?: ShareInk;
+  /** A `clear` picture as a small sticker in the middle, rather than across the whole frame. */
+  compact?: boolean;
   /**
    * The map already rendered to a file, or null while it is being drawn — in
    * which case the card simply shows its own dark ground until it arrives.
@@ -89,14 +115,19 @@ interface Props {
 }
 
 /** One figure over its label, as the rest of the app sets a metric. */
-function Stat({ value, unit, label }: { value: string; unit?: string; label: string }) {
+function Stat({ value, unit, label, shaded = false, blue = false }: {
+  value: string; unit?: string; label: string; shaded?: boolean; blue?: boolean;
+}) {
+  const shade = shaded ? (blue ? styles.glow : styles.shade) : null;
+  const tint = blue ? { color: BLUE_INK } : null;
+  const tintSoft = blue ? { color: BLUE_SOFT } : null;
   return (
     <View style={styles.stat}>
       <View style={styles.statValueRow}>
-        <Text style={styles.statValue}>{value}</Text>
-        {unit ? <Text style={styles.statUnit}>{unit}</Text> : null}
+        <Text style={[styles.statValue, shade, tint]}>{value}</Text>
+        {unit ? <Text style={[styles.statUnit, shade, tintSoft]}>{unit}</Text> : null}
       </View>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={[styles.statLabel, shade, tintSoft]}>{label}</Text>
     </View>
   );
 }
@@ -115,9 +146,16 @@ function Stat({ value, unit, label }: { value: string; unit?: string; label: str
  * equal weight is what makes a share card look like a receipt.
  */
 export const ShareCard = forwardRef<View, Props>(function ShareCard(
-  { run, mapUri, place = null, overlay = null },
+  { run, mapUri, place = null, overlay = null, variant = "map", photoUri = null, points = [], ink = "white", compact = false },
   ref,
 ) {
+  const veiled = variant === "map" || variant === "photo";
+  const clear = variant === "clear";
+  const blue = clear && ink === "blue";
+  // Blue ink on a light photo, set off by a faint white glow rather than a shadow.
+  const shade = clear ? (blue ? styles.glow : styles.shade) : null;
+  const tint = blue ? { color: BLUE_INK } : null;
+  const tintSoft = blue ? { color: BLUE_SOFT } : null;
   const elevation = run.elevationGainM;
   // Read back out of the cadence, which is what the pedometer's count was
   // turned into before being stored. Every run already recorded therefore has
@@ -128,21 +166,56 @@ export const ShareCard = forwardRef<View, Props>(function ShareCard(
   const weather = run.weather;
   const s = useStrings(cardStrings);
 
+  if (clear && compact) {
+    return (
+      <View ref={ref} collapsable={false} style={[styles.card, styles.cardClear]}>
+        <View style={styles.sticker}>
+          <Outline points={points} shadowed={!blue} size={STICKER_OUTLINE} ink={blue ? BLUE_INK : INK} />
+          <View style={styles.distanceRow}>
+            <Text style={[styles.stickerHero, shade, tint]}>{formatDistance(run.distanceM)}</Text>
+            <Text style={[styles.heroUnit, shade, tintSoft]}>{distanceUnit()}</Text>
+          </View>
+          <Text style={[styles.stickerLine, shade, tint]}>
+            {`${formatDuration(run.durationS)} · ${run.activity === "ride"
+              ? `${formatSpeed(run.durationS > 0 ? run.distanceM / run.durationS : 0)} ${speedUnit()}`
+              : `${formatPace(run.avgPaceSKm)} ${paceUnit()}`}`}
+          </Text>
+          <Text style={[styles.stickerBrand, shade, tintSoft]}>TREAD</Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
     // collapsable={false} keeps this view real in the native tree; React
     // Native flattens plain container views away, and a view that no longer
     // exists cannot be captured.
-    <View ref={ref} collapsable={false} style={styles.card}>
-      {mapUri ? (
+    <View ref={ref} collapsable={false} style={[styles.card, clear && styles.cardClear]}>
+      {variant === "map" && mapUri ? (
         <Image source={{ uri: mapUri }} style={styles.mapImage} resizeMode="cover" />
       ) : null}
-      {overlay}
+      {variant === "photo" && photoUri ? (
+        <Image source={{ uri: photoUri }} style={styles.mapImage} resizeMode="cover" />
+      ) : null}
+      {variant === "stage" ? (
+        <LinearGradient
+          colors={[palette.stageGlow.light, palette.stage.light, palette.stage.light]}
+          locations={[0, 0.55, 1]}
+          start={{ x: 1.1, y: -0.2 }}
+          end={{ x: 0.1, y: 1 }}
+          style={styles.mapImage}
+        />
+      ) : null}
+      {variant === "map" ? overlay : <Outline points={points} shadowed={variant !== "stage" && !blue} ink={blue ? BLUE_INK : INK} />}
 
+      {veiled ? (
       <LinearGradient
         colors={["rgba(0, 0, 0, 0.55)", "rgba(0, 0, 0, 0)"]}
         style={styles.topVeil}
         pointerEvents="none"
       />
+      ) : null}
+      {veiled ? (
       <LinearGradient
         // Three stops rather than two: a straight fade from clear to black
         // leaves a visible edge halfway down, where the eye catches the point
@@ -152,6 +225,7 @@ export const ShareCard = forwardRef<View, Props>(function ShareCard(
         style={styles.bottomVeil}
         pointerEvents="none"
       />
+      ) : null}
 
       <View style={styles.brand}>
         {/* The app's own icon rather than a disc standing in for it. The disc
@@ -159,7 +233,7 @@ export const ShareCard = forwardRef<View, Props>(function ShareCard(
             point of putting a name on a picture somebody else will see is
             that they can recognise it again in a shop. */}
         <Image source={require("@/assets/images/icon.png")} style={styles.brandMark} />
-        <Text style={styles.brandName}>TREAD</Text>
+        <Text style={[styles.brandName, shade, tint]}>TREAD</Text>
       </View>
 
       {/* Across the top from the name, where a photograph carries the weather
@@ -174,7 +248,7 @@ export const ShareCard = forwardRef<View, Props>(function ShareCard(
       {weather ? (
         <View style={styles.weather}>
           <Ionicons name={weatherIcon(weather.code, weather.day)} size={16} color={INK_SOFT} />
-          <Text style={styles.weatherValue}>{formatTemperature(weather.temperatureC)}</Text>
+          <Text style={[styles.weatherValue, shade, tint]}>{formatTemperature(weather.temperatureC)}</Text>
         </View>
       ) : null}
 
@@ -186,8 +260,8 @@ export const ShareCard = forwardRef<View, Props>(function ShareCard(
 
         <View style={styles.heroRow}>
           <View style={styles.distanceRow}>
-            <Text style={styles.hero}>{formatDistance(run.distanceM)}</Text>
-            <Text style={styles.heroUnit}>{distanceUnit()}</Text>
+            <Text style={[styles.hero, shade, tint]}>{formatDistance(run.distanceM)}</Text>
+            <Text style={[styles.heroUnit, shade, tintSoft]}>{distanceUnit()}</Text>
           </View>
           {/* Both lines in flow, but it is the place that has to meet "km".
               Flexbox only ever aligns a column on its first line, so the
@@ -196,33 +270,68 @@ export const ShareCard = forwardRef<View, Props>(function ShareCard(
               one was. The lift is a rendering offset, not a margin: the row
               keeps the height it would have had, so nothing below it moves. */}
           <View style={[styles.dateRow, place ? styles.dateRowTwoLines : null]}>
-            <Text style={styles.date} numberOfLines={1}>{when}</Text>
+            <Text style={[styles.date, shade, tintSoft]} numberOfLines={1}>{when}</Text>
             {place ? (
-              <Text style={styles.date} numberOfLines={1}>{place}</Text>
+              <Text style={[styles.date, shade, tintSoft]} numberOfLines={1}>{place}</Text>
             ) : null}
           </View>
         </View>
 
         <View style={styles.stats}>
-          <Stat value={formatDuration(run.durationS)} label={s.time} />
+          <Stat shaded={clear} blue={blue} value={formatDuration(run.durationS)} label={s.time} />
           {run.activity === "ride" ? (
             <Stat
+              shaded={clear}
+              blue={blue}
               value={formatSpeed(run.durationS > 0 ? run.distanceM / run.durationS : 0)}
               unit={speedUnit()}
               label={s.speed}
             />
           ) : (
-            <Stat value={formatPace(run.avgPaceSKm)} unit={paceUnit()} label={s.pace} />
+            <Stat shaded={clear} blue={blue} value={formatPace(run.avgPaceSKm)} unit={paceUnit()} label={s.pace} />
           )}
           {elevation !== null && elevation > 0 ? (
-            <Stat value={formatElevation(elevation)} unit={elevationUnit()} label={s.elevation} />
+            <Stat shaded={clear} blue={blue} value={formatElevation(elevation)} unit={elevationUnit()} label={s.elevation} />
           ) : null}
-          {steps !== null ? <Stat value={formatCount(steps)} label={s.steps} /> : null}
+          {steps !== null ? <Stat shaded={clear} blue={blue} value={formatCount(steps)} label={s.steps} /> : null}
         </View>
       </View>
     </View>
   );
 });
+
+/** Where the outline sits on the variants that draw their own: above the figures. */
+const OUTLINE_SIZE = 216;
+const OUTLINE_TOP = 78;
+/** The small sticker's outline. */
+const STICKER_OUTLINE = 112;
+/** The app's cobalt, for a picture laid over a light photo. */
+const BLUE_INK = palette.accent.light;
+const BLUE_SOFT = "rgba(0, 52, 143, 0.72)";
+
+/**
+ * The run's outline, drawn large and white on a card with no map under it.
+ * Over a photo or nothing at all it gets a soft dark line beneath, so it
+ * stays legible on a bright sky or a white wall.
+ */
+function Outline({ points, shadowed, size, ink = INK }: {
+  points: TrackPoint[]; shadowed: boolean; size?: number; ink?: string;
+}) {
+  const side = size ?? OUTLINE_SIZE;
+  const line = useMemo(
+    () => thumbnail(points, side, 8).map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" "),
+    [points, side],
+  );
+  if (line.length === 0) return null;
+  return (
+    <Svg width={side} height={side} style={size ? undefined : styles.outline} pointerEvents="none">
+      {shadowed ? (
+        <Polyline points={line} stroke="rgba(0, 0, 0, 0.32)" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      ) : null}
+      <Polyline points={line} stroke={ink} strokeWidth={size ? 3.5 : 4.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
 
 const GUTTER = 20;
 
@@ -250,6 +359,23 @@ const styles = StyleSheet.create({
     position: "absolute", top: 0, left: 0,
     width: CARD_WIDTH, height: CARD_HEIGHT,
   },
+  // Nothing behind a sticker: what is captured keeps its transparency.
+  cardClear: { backgroundColor: "transparent" },
+  outline: { position: "absolute", top: OUTLINE_TOP, left: (CARD_WIDTH - OUTLINE_SIZE) / 2 },
+  // White words on a picture nobody here has seen yet: a soft shadow keeps
+  // them readable on a bright one.
+  shade: { textShadowColor: "rgba(0, 0, 0, 0.45)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
+  glow: { textShadowColor: "rgba(255, 255, 255, 0.6)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } },
+  // The small sticker: one block in a corner of an empty frame, to be
+  // pinched to size and moved anywhere on a story.
+  // In the bottom corner, where a story leaves room, rather than over the
+  // middle of the photo it is laid on.
+  sticker: { position: "absolute", left: GUTTER, bottom: 40, alignItems: "flex-start", gap: 2 },
+  stickerHero: {
+    color: INK, fontSize: 39.5, fontFamily: font.semibold, letterSpacing: -0.4, fontVariant: ["tabular-nums"],
+  },
+  stickerLine: { color: INK, fontSize: 14.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
+  stickerBrand: { color: INK_SOFT, fontSize: 10, fontFamily: font.extrabold, letterSpacing: 2.6, marginTop: 6 },
 
   topVeil: { position: "absolute", top: 0, left: 0, right: 0, height: 104 },
   bottomVeil: { position: "absolute", left: 0, right: 0, bottom: 0, height: BOTTOM_VEIL },
@@ -261,7 +387,7 @@ const styles = StyleSheet.create({
   // Squared off the way iOS shows it, so it reads as the app rather than as a
   // logo someone drew for the occasion.
   brandMark: { width: 22, height: 22, borderRadius: 5 },
-  brandName: { color: INK, fontSize: 19, fontFamily: font.extrabold, letterSpacing: 3.4 },
+  brandName: { color: INK, fontSize: 14, fontFamily: font.extrabold, letterSpacing: 3.4 },
 
   // Level with the brand across the card, and centred against it rather than
   // against its own box: the mark is 22 points tall and this is not, so the
@@ -271,8 +397,8 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 5,
   },
   weatherValue: {
-    color: INK, fontSize: 16, fontFamily: font.semibold,
-    letterSpacing: -0.2, fontVariant: ["tabular-nums"],
+    color: INK, fontSize: 14.5, fontFamily: font.semibold,
+    letterSpacing: -0.1, fontVariant: ["tabular-nums"],
   },
 
   footer: { position: "absolute", left: GUTTER, right: GUTTER, bottom: 18 },
@@ -299,12 +425,12 @@ const styles = StyleSheet.create({
   // Stated rather than inherited, because the lift above is exactly one of
   // these: a line height left to the font would make the alignment depend on
   // which font happened to load.
-  date: { color: INK_SOFT, fontSize: 14, lineHeight: DATE_LINE, fontFamily: font.regular },
+  date: { color: INK_SOFT, fontSize: 12.5, lineHeight: DATE_LINE, fontFamily: font.regular },
   hero: {
-    color: INK, fontSize: 54, fontFamily: font.semibold,
-    letterSpacing: -0.99, fontVariant: ["tabular-nums"],
+    color: INK, fontSize: 48.5, fontFamily: font.semibold,
+    letterSpacing: -0.5, fontVariant: ["tabular-nums"],
   },
-  heroUnit: { color: INK_SOFT, fontSize: 17, fontFamily: font.bold, letterSpacing: -0.2 },
+  heroUnit: { color: INK_SOFT, fontSize: 12.5, fontFamily: font.semibold, letterSpacing: -0.2 },
 
   // A rule under the hero, the way the app separates its own sections, pulled
   // up into the space the figure leaves below its own baseline. A line at
@@ -321,9 +447,9 @@ const styles = StyleSheet.create({
   stat: { width: "50%", gap: 2 },
   statValueRow: { flexDirection: "row", alignItems: "baseline", gap: 2 },
   statValue: {
-    color: INK, fontSize: 21.5, fontFamily: font.semibold,
-    letterSpacing: -0.4, fontVariant: ["tabular-nums"],
+    color: INK, fontSize: 19.5, fontFamily: font.semibold,
+    letterSpacing: -0.2, fontVariant: ["tabular-nums"],
   },
-  statUnit: { color: INK_FAINT, fontSize: 11, fontFamily: font.semibold },
-  statLabel: { color: INK_FAINT, fontSize: 9.5, fontFamily: font.bold, letterSpacing: 1.2 },
+  statUnit: { color: INK_FAINT, fontSize: 10, fontFamily: font.semibold },
+  statLabel: { color: INK_FAINT, fontSize: 10, fontFamily: font.semibold, letterSpacing: 1.2 },
 });

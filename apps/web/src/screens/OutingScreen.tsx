@@ -1,26 +1,35 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { IoChevronBack } from "react-icons/io5";
 import { activityName, sportOf } from "@tread/core/activity";
 import { paceSeries } from "@tread/core/charts";
 import { formatDistance, formatDuration, formatElevation, formatPace, formatSpeed } from "@tread/core/format";
-import { elevationProfile, splits } from "@tread/core/geo";
+import { effortKm, elevationChangeM, elevationProfile, splits } from "@tread/core/geo";
 import { gradeAdjustedPace } from "@tread/core/gradePace";
 import { formatBpm, zoneName } from "@tread/core/heart";
-import { defineStrings, intlLocale, useStrings } from "@tread/core/i18n";
+import { decimal, defineStrings, intlLocale, useStrings } from "@tread/core/i18n";
 import { lapsOf } from "@tread/core/laps";
+import { pausedS, pausesOf } from "@tread/core/pauses";
+import { metaWords, tierName, completedBy, type MetaCard } from "@tread/core/metaCard";
+import { readPrivacyRadius } from "@tread/core/privacy";
 import { exertionName, kindName, sessionKind } from "@tread/core/plan";
 import { distanceUnit, elevationUnit, paceUnit, speedUnit, toElevationUnits, unitLengthM } from "@tread/core/units";
 import { weatherLabel, weatherLine } from "@tread/core/weather";
 import { sessionById, sessionName } from "@tread/core/workout";
+import { CardViewer } from "@/components/CardViewer";
+import { TiltCard } from "@/components/CardSurface";
 import { Figures } from "@/components/Figures";
+import { MetaCardView, MiniMetaCard, metaTitle } from "@/components/MetaCard";
+import { RunCard, type CardFace } from "@/components/RunCard";
 import { LineChart } from "@/components/LineChart";
 import { SectionHeader } from "@/components/SectionHeader";
 import { SummaryBanner } from "@/components/SummaryBanner";
 import { TrackMap } from "@/components/TrackMap";
+import { cardOf, dealAlbum, goalOf } from "@/lib/album";
 import { outingName } from "@/lib/display";
-import type { OutingDetail } from "@/lib/types";
+import type { CardOuting, OutingDetail } from "@/lib/types";
 
 const strings = defineStrings({
   fr: {
@@ -30,11 +39,19 @@ const strings = defineStrings({
     pace: "Allure",
     speed: "Vitesse",
     climb: "Dénivelé +",
+    descent: "Dénivelé −",
+    effortKm: "Km-effort",
     gap: "Allure ajustée",
     splits: "Kilomètre par kilomètre",
     splitsMiles: "Mile par mile",
     laps: "Tours",
     lap: (n: number) => `Tour ${n}`,
+    totalTime: "Temps total",
+    realPace: "Allure avec pauses",
+    realSpeed: "Vitesse avec pauses",
+    paused: (count: number) => `${count} pause${count > 1 ? "s" : ""}`,
+    pauseAt: (distance: string) => `Au ${distance}`,
+    pauseAfter: (time: string) => `après ${time} de course`,
     finish: "Fin",
     altitude: "Altitude",
     paceAlong: "Allure en chemin",
@@ -55,6 +72,10 @@ const strings = defineStrings({
     note: "Note",
     nothing: "Rien d'autre n'a été noté pour cette sortie.",
     noTrack: "Pas de tracé GPS : saisie à la main, ou sur tapis.",
+    card: "Sa carte",
+    completed: "Elle complète aussi",
+    collection: "Voir la collection",
+    viewer: (label: string) => `Carte : ${label}`,
   },
   en: {
     back: "History",
@@ -63,11 +84,19 @@ const strings = defineStrings({
     pace: "Pace",
     speed: "Speed",
     climb: "Climb",
+    descent: "Descent",
+    effortKm: "Effort km",
     gap: "Grade-adjusted",
     splits: "Kilometre by kilometre",
     splitsMiles: "Mile by mile",
     laps: "Laps",
     lap: (n: number) => `Lap ${n}`,
+    totalTime: "Total time",
+    realPace: "Pace with stops",
+    realSpeed: "Speed with stops",
+    paused: (count: number) => `${count} pause${count > 1 ? "s" : ""}`,
+    pauseAt: (distance: string) => `At ${distance}`,
+    pauseAfter: (time: string) => `after ${time} of running`,
     finish: "Finish",
     altitude: "Altitude",
     paceAlong: "Pace along the way",
@@ -88,6 +117,10 @@ const strings = defineStrings({
     note: "Note",
     nothing: "Nothing else was noted for this outing.",
     noTrack: "No GPS track: entered by hand, or on a treadmill.",
+    card: "Its card",
+    completed: "It also completes",
+    collection: "See the collection",
+    viewer: (label: string) => `Card: ${label}`,
   },
 });
 
@@ -101,20 +134,59 @@ function sessionLabel(id: string | null): string | null {
   return kind ? kindName(kind) : null;
 }
 
-export function OutingScreen({ outing }: { outing: OutingDetail }) {
+export function OutingScreen({ outing, cardOutings, settings }: {
+  outing: OutingDetail;
+  /** The whole history, which the card is dealt against. */
+  cardOutings: CardOuting[];
+  settings: Record<string, string>;
+}) {
   const s = useStrings(strings);
+  const meta = useStrings(metaWords);
+  // Dealt against every outing before it, as on the phone; in the browser, for the runner's hours.
+  const album = useMemo(() => dealAlbum(cardOutings, goalOf(settings)), [cardOutings, settings]);
+  const card = cardOf(album, outing.id);
+  const number = album.numberOf.get(outing.id);
+  const completed = number === undefined ? [] : completedBy(album.meta, number);
+  const faces = useMemo(() => new Map<number, CardFace>(
+    [...album.byNumber].map(([key, run]) => [key, run.outing]),
+  ), [album]);
+  const privacy = readPrivacyRadius(settings.privacyRadiusM);
+  const [held, setHeld] = useState<MetaCard | null>(null);
   const riding = outing.activity === "ride";
   const running = sportOf(outing.activity) === "running";
   const points = outing.points;
   const hasTrack = points.length > 1;
 
   const graded = running && hasTrack ? gradeAdjustedPace(points, outing.durationS) : null;
+  // As on the phone: the way down and the climb's worth in distance, where the hills were real.
+  const hilly = running && hasTrack && (outing.elevationGainM ?? 0) >= 20;
+  const hillFigures = hilly
+    ? [
+      { label: s.descent, value: formatElevation(elevationChangeM(points).lossM), unit: elevationUnit() },
+      { label: s.effortKm, value: decimal(effortKm(outing.distanceM, outing.elevationGainM ?? 0).toFixed(1)), unit: "km" },
+    ]
+    : [];
+  // The stops, read back from the track as on the phone: the time above is
+  // time moving, and the total beside it what the clock on the wall said.
+  const pauses = hasTrack ? pausesOf(points) : [];
+  const stoppedS = pausedS(pauses);
+  const elapsedS = outing.durationS + stoppedS;
+  const stopFigures = pauses.length > 0
+    ? [
+      { label: s.totalTime, value: formatDuration(elapsedS) },
+      riding
+        ? { label: s.realSpeed, value: formatSpeed(elapsedS > 0 ? outing.distanceM / elapsedS : 0), unit: speedUnit() }
+        : { label: s.realPace, value: formatPace(outing.distanceM > 0 ? elapsedS / (outing.distanceM / 1000) : null), unit: paceUnit() },
+    ]
+    : [];
   const figures = [
     { label: s.time, value: formatDuration(outing.durationS) },
     riding
       ? { label: s.speed, value: formatSpeed(outing.durationS > 0 ? outing.distanceM / outing.durationS : 0), unit: speedUnit() }
       : { label: s.pace, value: formatPace(outing.avgPaceSKm), unit: paceUnit() },
     { label: s.climb, value: formatElevation(outing.elevationGainM ?? 0), unit: elevationUnit() },
+    ...stopFigures,
+    ...hillFigures,
     ...(graded && outing.avgPaceSKm && Math.abs(graded - outing.avgPaceSKm) >= 3
       ? [{ label: s.gap, value: formatPace(graded), unit: paceUnit() }]
       : []),
@@ -190,6 +262,27 @@ export function OutingScreen({ outing }: { outing: OutingDetail }) {
         </div>
 
         <div>
+          {card ? (
+            <>
+              <SectionHeader title={s.card} />
+              <div className="card-holder">
+                <TiltCard><RunCard card={card} outing={outing} privacyRadiusM={privacy} /></TiltCard>
+              </div>
+              <p style={{ textAlign: "center", margin: "0 0 12px" }}>
+                <Link href="/collection" className="link-button">{s.collection}</Link>
+              </p>
+              {completed.length > 0 ? (
+                <>
+                  <p className="group-label">{s.completed}</p>
+                  <div className="card-row">
+                    {completed.map((great) => (
+                      <MiniMetaCard key={great.key} card={great} byNumber={faces} onOpen={() => setHeld(great)} />
+                    ))}
+                  </div>
+                </>
+              ) : null}
+            </>
+          ) : null}
           <SectionHeader title={s.about} />
           <div className="panel">
             {about.length > 0 ? (
@@ -246,6 +339,24 @@ export function OutingScreen({ outing }: { outing: OutingDetail }) {
               </div>
             </>
           ) : null}
+          {pauses.length > 0 ? (
+            <>
+              <SectionHeader title={s.paused(pauses.length)} aside={formatDuration(stoppedS)} />
+              <div className="panel">
+                <ul className="rows">
+                  {pauses.map((pause) => (
+                    <li key={pause.afterS} className="row" style={{ minHeight: 52 }}>
+                      <span className="row-main">
+                        <span className="row-name">{s.pauseAt(`${formatDistance(pause.atM)} ${distanceUnit()}`)}</span>
+                        <span className="row-detail" style={{ display: "block" }}>{s.pauseAfter(formatDuration(pause.afterS))}</span>
+                      </span>
+                      <span className="row-figures num"><strong>{formatDuration(pause.durationS)}</strong></span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </>
+          ) : null}
           {laps.length > 0 ? (
             <>
               <SectionHeader title={s.laps} />
@@ -268,6 +379,13 @@ export function OutingScreen({ outing }: { outing: OutingDetail }) {
           ) : null}
         </div>
       </div>
+      <CardViewer
+        open={held !== null}
+        onClose={() => setHeld(null)}
+        label={held ? s.viewer(`${meta.kind[held.kind]}, ${tierName(held.tier)}, ${metaTitle(held, faces)}`) : ""}
+      >
+        {held ? <MetaCardView card={held} byNumber={faces} privacyRadiusM={privacy} /> : null}
+      </CardViewer>
     </div>
   );
 }

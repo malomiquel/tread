@@ -7,6 +7,7 @@ import { bestEfforts } from "@tread/core/efforts";
 import type { TrackPoint } from "@tread/core/geo";
 import { parseGpx } from "@tread/core/gpx";
 import { measureTrack } from "@tread/core/measure";
+import { isNewerRace, readRaceSettings } from "@tread/core/raceDay";
 import { TRANSFER_ENTRY, readTransfer, type Transfer, type TransferRun } from "@tread/core/transfer";
 
 /**
@@ -55,6 +56,7 @@ function editable(run: TransferRun) {
     exertion: run.exertion,
     sessionId: run.sessionId,
     shoeRef: run.shoeId ?? null,
+    routeRef: run.routeId ?? null,
     tags: run.tags ?? [],
     note: run.note ?? null,
     blocks: json(run.blocks),
@@ -71,7 +73,9 @@ async function ingestRuns(userId: string, runs: readonly TransferRun[]): Promise
     (await prisma.outing.findMany({ where: { userId }, select: { id: true, startedAt: true } }))
       .map((outing) => [outing.startedAt.getTime(), outing.id]),
   );
-  const fresh = runs.filter((run) => !known.has(run.startedAt) && run.points.length >= 2);
+  // A run without a track (a treadmill, one entered by hand) still counts, as
+  // on the phone: only an empty one, no track and no distance, is left out.
+  const fresh = runs.filter((run) => !known.has(run.startedAt) && (run.points.length >= 2 || run.distanceM > 0));
   const seen = runs.filter((run) => known.has(run.startedAt));
 
   for (let i = 0; i < fresh.length; i += CHUNK) {
@@ -89,7 +93,7 @@ async function ingestRuns(userId: string, runs: readonly TransferRun[]): Promise
         skipDuplicates: true,
       }),
       prisma.track.createMany({
-        data: chunk.map(({ id, run }) => ({ outingId: id, points: json(run.points) })),
+        data: chunk.filter(({ run }) => run.points.length >= 2).map(({ id, run }) => ({ outingId: id, points: json(run.points) })),
         skipDuplicates: true,
       }),
     ]);
@@ -110,9 +114,14 @@ export async function ingestTransfer(userId: string, transfer: Transfer, phoneUn
   const { added, updated } = await ingestRuns(userId, transfer.runs);
 
   for (const route of transfer.routes) {
-    const data = { name: route.name, waypoints: json(route.waypoints), legs: json(route.legs), place: route.place };
+    const key = { userId_createdAt: { userId, createdAt: new Date(route.createdAt) } };
+    // The race planned on it is taken only when newer than the one held:
+    // it may have been changed here since the phone last heard.
+    const held = route.race ? await prisma.route.findUnique({ where: key, select: { race: true } }) : null;
+    const race = route.race && isNewerRace(route.race, readRaceSettings(held?.race)) ? { race: json(route.race) } : {};
+    const data = { name: route.name, waypoints: json(route.waypoints), legs: json(route.legs), place: route.place, ...race };
     await prisma.route.upsert({
-      where: { userId_createdAt: { userId, createdAt: new Date(route.createdAt) } },
+      where: key,
       create: { userId, createdAt: new Date(route.createdAt), ...data },
       update: data,
     });

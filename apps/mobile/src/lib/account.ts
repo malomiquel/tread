@@ -8,7 +8,7 @@ import {
 } from "@tread/core/sync";
 import { packTransfer, travellingSettings } from "@tread/core/transfer";
 import { getUnitSystem } from "@tread/core/units";
-import { dataSummary, deleteSettings, readSettings, runsForSync, transferExtras, transferRuns, writeSetting } from "./db";
+import { dataSummary, deleteSettings, mergeAccountRoutes, readSettings, runsForSync, transferExtras, transferRuns, writeSetting, type AccountRoute } from "./db";
 
 /**
  * The Tread account: the same one as on the web, so what this phone records
@@ -78,6 +78,32 @@ export type SyncOutcome =
   | { kind: "failed" };
 
 /**
+ * Bring down the routes the web holds: drawn or imported there, changed
+ * there, deleted there. The fingerprint is taken after, so a route that
+ * just arrived is not sent straight back up as news. Never throws: a sync
+ * that sent everything is not failed by a list that could not be read.
+ */
+async function pullRoutes(cookie: string): Promise<void> {
+  try {
+    const response = await fetch(`${API_URL}/api/routes`, { headers: { Cookie: cookie }, credentials: "omit" });
+    if (!response.ok) return;
+    const body = (await response.json()) as { routes?: unknown; deleted?: unknown };
+    const routes = Array.isArray(body.routes) ? (body.routes as AccountRoute[]) : [];
+    const deleted = Array.isArray(body.deleted)
+      ? body.deleted.filter((value): value is number => typeof value === "number")
+      : [];
+    const merged = await mergeAccountRoutes({ routes, deleted });
+    if (merged.added + merged.changed + merged.removed > 0) {
+      await writeSetting(SYNC_KEY, JSON.stringify({
+        at: Date.now(), fingerprint: `${fingerprint(await dataSummary())}|${getUnitSystem()}`,
+      } satisfies SyncState));
+    }
+  } catch {
+    // The routes wait for the next sync.
+  }
+}
+
+/**
  * How a sync is asked for. `auto`: only if something changed, and not again
  * soon after a failure. `now`: whatever, the runner asked. `fresh`: as if
  * the account had nothing yet, just after signing in, since it may be
@@ -106,7 +132,11 @@ export function syncNow(mode: SyncMode = "auto"): Promise<SyncOutcome> {
       // The units count too: the web reads them from here.
       const current = `${fingerprint(await dataSummary())}|${getUnitSystem()}`;
       const last = await lastSync();
-      if (mode === "auto" && last?.fingerprint === current) return { kind: "unchanged" };
+      if (mode === "auto" && last?.fingerprint === current) {
+        // Nothing new to send, but the web may have drawn or deleted a route.
+        await pullRoutes(cookie);
+        return { kind: "unchanged" };
+      }
 
       const stored = await readSettings();
       const synced: SyncedRuns = mode === "fresh" ? {} : readSynced(stored[SYNCED_RUNS_KEY]);
@@ -150,6 +180,9 @@ export function syncNow(mode: SyncMode = "auto"): Promise<SyncOutcome> {
       }
 
       await writeSetting(SYNCED_RUNS_KEY, JSON.stringify(keepPresent(synced, runs.map((run) => run.fields.startedAt))));
+      // Only once this phone's own routes have gone up: what comes back can
+      // then never be older than what is here.
+      await pullRoutes(cookie);
       await writeSetting(SYNC_KEY, JSON.stringify({
         at: Date.now(), fingerprint: `${fingerprint(await dataSummary())}|${getUnitSystem()}`,
       } satisfies SyncState));

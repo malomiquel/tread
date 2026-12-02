@@ -209,19 +209,19 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline,
   },
   sectionTitle: {
-    color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 10.5, fontFamily: font.semibold,
     letterSpacing: 1.3, textTransform: "uppercase",
   },
 
   linked: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   linkedText: { flex: 1, gap: 1 },
-  detach: { color: colors.danger, fontSize: 13.5, fontFamily: font.semibold },
+  detach: { color: colors.danger, fontSize: 12, fontFamily: font.semibold },
 
   attach: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 2 },
-  attachLabel: { color: colors.accent, fontSize: 15, fontFamily: font.semibold },
+  attachLabel: { color: colors.accent, fontSize: 13.5, fontFamily: font.semibold },
 
-  name: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold },
-  detail: { color: colors.subtle, fontSize: 13, fontFamily: font.regular },
+  name: { color: colors.text, fontSize: 14, fontFamily: font.semibold },
+  detail: { color: colors.subtle, fontSize: 11.5, fontFamily: font.regular },
   warn: { color: colors.warning },
 
   backdrop: {
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   sheet: { width: "100%", maxWidth: 380, ...floatingShadow },
   panel: { borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16, gap: 6 },
   kicker: {
-    color: colors.subtle, fontSize: 11, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 10, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase",
   },
   list: { maxHeight: 360 },

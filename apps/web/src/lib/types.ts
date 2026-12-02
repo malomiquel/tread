@@ -1,3 +1,4 @@
+import type { RaceSettings } from "@tread/core/raceDay";
 import type { ActivityType } from "@tread/core/activity";
 import type { BestEfforts } from "@tread/core/efforts";
 import type { TrackPoint } from "@tread/core/geo";
@@ -51,6 +52,23 @@ export interface OutingFigures extends OutingRow {
   shoeRef: number | null;
 }
 
+/**
+ * An outing as its card reads it: what `@tread/core/card` deals from, with
+ * the outline to draw on the card. No track.
+ */
+export interface CardOuting extends OutingRow {
+  endedAt: number | null;
+  fastestKmS: number | null;
+  exertion: Exertion | null;
+  sessionId: string | null;
+  tags: string[];
+  blocks: RanBlock[];
+  weather: Weather | null;
+  efforts: BestEfforts | null;
+  /** The route it followed, by the phone's number for it, or null. */
+  routeRef: number | null;
+}
+
 export interface RouteRow {
   id: string;
   name: string;
@@ -58,6 +76,8 @@ export interface RouteRow {
   place: string | null;
   /** The whole line, legs joined. */
   line: RoutePoint[];
+  /** The race planned on it, from the phone or here, or null. */
+  race: RaceSettings | null;
 }
 
 export interface ShoeRow {

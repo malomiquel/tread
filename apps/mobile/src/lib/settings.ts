@@ -8,6 +8,7 @@ import { DEFAULT_PRIVACY_RADIUS, readPrivacyRadius, type PrivacyRadius } from "@
 import { readRunnerProfile, type RunnerProfile } from "@tread/core/runner";
 import { applyUnits, readUnitChoice, type UnitChoice } from "./unitChoice";
 import { readReminderWhen, type ReminderWhen } from "@tread/core/reminders";
+import { readMapBackground, type MapBackground } from "./offlineMap";
 
 export interface Settings {
   /** Speak each kilometre out loud. The buzz happens either way. */
@@ -64,6 +65,8 @@ export interface Settings {
   language: LanguageChoice;
   /** Pause the run when the runner stops, and resume when they set off. Off by default. */
   autoPause: boolean;
+  /** The cards' sounds, as they are turned over. On by default. */
+  sounds: boolean;
   /**
    * Bring in the runs a watch wrote to Apple Health. Off until asked for: it
    * needs one more permission, and not everybody runs with a watch.
@@ -88,13 +91,23 @@ export interface Settings {
    * outing to the next, since most people do the same thing tomorrow.
    */
   sport: Sport;
+  /**
+   * The newest run whose card has been revealed, or null before the
+   * collection was ever opened. Cards of later runs wait to be turned over.
+   */
+  cardsSeenThrough: number | null;
+  /**
+   * What every map is drawn on: Apple's (or Google's) map, or IGN's topo map
+   * over it. Apple by default, since IGN only covers France.
+   */
+  mapBackground: MapBackground;
 }
 
 const DEFAULTS: Settings = {
   voice: true, targetPaceSKm: null, weeklyGoalM: null, goalKind: "distance", weeklyGoalS: null,
   weeklyGoalClimbM: null, reminder: "off", routeId: null,
-  welcomed: false, language: "auto", runner: null, raceSetupOffered: false, autoPause: false, healthImport: false, units: "auto", appearance: "auto", privacyRadiusM: DEFAULT_PRIVACY_RADIUS,
-  sport: "running",
+  welcomed: false, language: "auto", runner: null, raceSetupOffered: false, autoPause: false, sounds: true, healthImport: false, units: "auto", appearance: "auto", privacyRadiusM: DEFAULT_PRIVACY_RADIUS,
+  sport: "running", cardsSeenThrough: null, mapBackground: "apple",
 };
 
 /**
@@ -127,11 +140,14 @@ export async function loadSettings(): Promise<void> {
       runner: readRunnerProfile(stored.runner),
       raceSetupOffered: stored.raceSetupOffered === "true",
       autoPause: stored.autoPause === "true",
+      sounds: stored.sounds !== "false",
       healthImport: stored.healthImport === "true",
       units: readUnitChoice(stored.units),
       appearance: readAppearanceChoice(stored.appearance),
       privacyRadiusM: readPrivacyRadius(stored.privacyRadiusM),
       sport: readSport(stored.sport),
+      cardsSeenThrough: readId(stored.cardsSeenThrough),
+      mapBackground: readMapBackground(stored.mapBackground),
     });
   } catch {
     // Unreadable settings are not worth failing a launch over.
@@ -184,6 +200,17 @@ function readId(raw: string | undefined): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
+/** Every card up to this run has been turned over. Never moves backwards. */
+export async function markCardsSeen(runId: number): Promise<void> {
+  if (current.cardsSeenThrough !== null && current.cardsSeenThrough >= runId) return;
+  await store({ ...current, cardsSeenThrough: runId }, "cardsSeenThrough", String(runId));
+}
+
+/** Draw every map on Apple's map or on IGN's. */
+export async function setMapBackground(background: MapBackground): Promise<void> {
+  await store({ ...current, mapBackground: background }, "mapBackground", background);
+}
+
 /** Hide this much of a shared track around its start and finish. */
 export async function setPrivacyRadius(radius: PrivacyRadius): Promise<void> {
   await store({ ...current, privacyRadiusM: radius }, "privacyRadiusM", String(radius));
@@ -208,6 +235,11 @@ export async function setHealthImport(on: boolean): Promise<void> {
 
 export async function toggleAutoPause(): Promise<void> {
   await store({ ...current, autoPause: !current.autoPause }, "autoPause", String(!current.autoPause));
+}
+
+/** Play the app's sound effects, or keep it silent. */
+export async function toggleSounds(): Promise<void> {
+  await store({ ...current, sounds: !current.sounds }, "sounds", String(!current.sounds));
 }
 
 /** Speak the kilometres, or stop speaking them. */

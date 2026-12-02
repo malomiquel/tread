@@ -106,11 +106,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: GUTTER, paddingBottom: 40 },
   section: { gap: 6, marginTop: 22 },
-  title: { color: colors.text, fontSize: 20, fontFamily: font.bold, letterSpacing: -0.3 },
-  body: { color: colors.muted, fontSize: 15.5, fontFamily: font.regular, lineHeight: 22 },
+  title: { color: colors.text, fontSize: 15, fontFamily: font.bold, letterSpacing: -0.3 },
+  body: { color: colors.muted, fontSize: 14, fontFamily: font.regular, lineHeight: 20 },
   item: {
     gap: 3, marginTop: 12, paddingLeft: 12,
     borderLeftWidth: 2, borderLeftColor: colors.accentSoft,
   },
-  itemTitle: { color: colors.text, fontSize: 16.5, fontFamily: font.semibold },
+  itemTitle: { color: colors.text, fontSize: 15, fontFamily: font.semibold },
 });

@@ -4,7 +4,9 @@ import { GlassPanel } from "@/components/GlassPanel";
 import { formatPace } from "@tread/core/format";
 import { defineStrings, plural, useStrings } from "@tread/core/i18n";
 import { colors, floatingShadow, font } from "@/lib/theme";
-import { groupLabel, groupSteps, sessionAdvice, sessionMinutes, sessionName, type Session } from "@tread/core/workout";
+import {
+  groupLabel, groupSteps, rpeWithZone, sessionAdvice, sessionEffort, sessionMinutes, sessionName, type Session,
+} from "@tread/core/workout";
 
 const sessionDetailStrings = defineStrings({
   fr: {
@@ -82,6 +84,8 @@ export function SessionDetail({
   const running = currentIndex !== null;
   const over = running && currentIndex >= session.steps.length;
   const advice = sessionAdvice(session);
+  // A trail session is run by effort, said where a road one says its pace.
+  const effort = targetSKm === null ? sessionEffort(session) : null;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -94,6 +98,7 @@ export function SessionDetail({
             <Text style={styles.detail}>
               {s.summary(session.steps.length, sessionMinutes(session))}
               {targetSKm !== null ? ` · ${formatPace(targetSKm)}` : ""}
+              {effort !== null ? ` · ${rpeWithZone(effort)}` : ""}
             </Text>
 
             <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
@@ -207,24 +212,24 @@ const styles = StyleSheet.create({
   panel: { borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16, gap: 4 },
 
   kicker: {
-    color: colors.subtle, fontSize: 11, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 10, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase",
   },
-  name: { color: colors.text, fontSize: 23, fontFamily: font.bold, letterSpacing: -0.4 },
+  name: { color: colors.text, fontSize: 17, fontFamily: font.bold, letterSpacing: -0.3 },
   detail: {
-    color: colors.muted, fontSize: 14, fontFamily: font.regular,
+    color: colors.muted, fontSize: 12.5, fontFamily: font.regular,
     fontVariant: ["tabular-nums"], marginBottom: 6,
   },
 
   list: { maxHeight: 320 },
   advice: { gap: 6, padding: 12, borderRadius: 12, backgroundColor: colors.accentSoft },
   adviceTitle: {
-    color: colors.accent, fontSize: 11.5, fontFamily: font.semibold,
+    color: colors.accent, fontSize: 10.5, fontFamily: font.semibold,
     letterSpacing: 1.2, textTransform: "uppercase",
   },
   adviceRow: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
   adviceDot: { width: 5, height: 5, borderRadius: 2.5, marginTop: 7, backgroundColor: colors.accent },
-  adviceText: { flex: 1, color: colors.text, fontSize: 14.5, fontFamily: font.regular, lineHeight: 19 },
+  adviceText: { flex: 1, color: colors.text, fontSize: 13, fontFamily: font.regular, lineHeight: 17 },
   block: {
     flexDirection: "row", alignItems: "center", gap: 11,
     paddingVertical: 8, paddingHorizontal: 8, borderRadius: 8,
@@ -236,27 +241,27 @@ const styles = StyleSheet.create({
   },
   markFilled: { backgroundColor: colors.accent },
   markLabel: {
-    color: colors.subtle, fontSize: 12, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 11, fontFamily: font.semibold,
     fontVariant: ["tabular-nums"],
   },
   markLabelCurrent: { color: colors.accentText },
-  blockLabel: { flex: 1, color: colors.text, fontSize: 15.5, fontFamily: font.medium },
+  blockLabel: { flex: 1, color: colors.text, fontSize: 14, fontFamily: font.medium },
   blockCurrentLabel: { fontFamily: font.semibold },
   blockPast: { color: colors.subtle },
 
   note: {
-    color: colors.subtle, fontSize: 12.5, fontFamily: font.regular,
-    lineHeight: 17, marginTop: 8,
+    color: colors.subtle, fontSize: 11, fontFamily: font.regular,
+    lineHeight: 15.5, marginTop: 8,
   },
 
   start: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     marginTop: 12, borderRadius: 10, paddingVertical: 13, backgroundColor: colors.accent,
   },
-  startLabel: { color: colors.accentText, fontSize: 16, fontFamily: font.semibold },
+  startLabel: { color: colors.accentText, fontSize: 14.5, fontFamily: font.semibold },
   free: { alignItems: "center", paddingTop: 12, paddingBottom: 2 },
-  freeLabel: { color: colors.muted, fontSize: 14.5, fontFamily: font.semibold },
-  skipLabel: { color: colors.warning, fontSize: 14.5, fontFamily: font.semibold },
-  restoreLabel: { color: colors.accent, fontSize: 14.5, fontFamily: font.semibold },
+  freeLabel: { color: colors.muted, fontSize: 13, fontFamily: font.semibold },
+  skipLabel: { color: colors.warning, fontSize: 13, fontFamily: font.semibold },
+  restoreLabel: { color: colors.accent, fontSize: 13, fontFamily: font.semibold },
   pressed: { opacity: 0.85 },
 });

@@ -48,5 +48,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentSoft,
   },
   primary: { backgroundColor: colors.accent },
-  label: { fontSize: 15.5, fontFamily: font.semibold },
+  label: { fontSize: 14, fontFamily: font.semibold },
 });

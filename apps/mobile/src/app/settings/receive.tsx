@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   },
   camera: { width: 272, height: 272, borderRadius: 18, overflow: "hidden" },
   lede: {
-    color: colors.muted, fontFamily: font.regular, fontSize: 16,
-    textAlign: "center", lineHeight: 23,
+    color: colors.muted, fontFamily: font.regular, fontSize: 14.5,
+    textAlign: "center", lineHeight: 20.5,
   },
 });

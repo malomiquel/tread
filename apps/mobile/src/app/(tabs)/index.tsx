@@ -23,6 +23,7 @@ import { forgetRunInHealth } from "@/lib/health";
 import { defineStrings, intlLocale, plural, useStrings } from "@tread/core/i18n";
 import { useTabBarSpace } from "@/lib/layout";
 import { kindName, sessionKind } from "@tread/core/plan";
+import { cardsOf, type Rarity } from "@tread/core/card";
 import { byMonth, monthSummary, type MonthGroup } from "@tread/core/stats";
 import { colors, font } from "@/lib/theme";
 import { distanceUnit, paceUnit, speedUnit } from "@tread/core/units";
@@ -31,6 +32,7 @@ import { formatTemperature, weatherIcon } from "@/lib/weather";
 
 const historyStrings = defineStrings({
   fr: {
+    cardChip: { rare: "Carte rare", exceptional: "Carte exceptionnelle" } as Record<"rare" | "exceptional", string>,
     title: "Historique",
     summary: (count: number, km: string) => `${plural(count, "course", "courses")} · ${km} ${distanceUnit()} au total`,
     rides: (count: number) => ` · ${plural(count, "sortie vélo", "sorties vélo")}`,
@@ -63,7 +65,8 @@ const historyStrings = defineStrings({
     monthRuns: (count: number, time: string) => `${plural(count, "course", "courses")} · ${time}`,
     nothingYet: "Pas encore de course ce mois-ci",
     lastMonth: (month: string, km: string) => `${month} : ${km} ${distanceUnit()}`,
-    monthTotal: (km: string, count: number) => `${km} ${distanceUnit()} · ${count}`,
+    monthTotal: (km: string, count: number, ride: boolean) =>
+      `${km} ${distanceUnit()} · ${ride ? plural(count, "sortie vélo", "sorties vélo") : plural(count, "course", "courses")}`,
     noMatch: (type: string) => `Aucune sortie « ${type} » pour l'instant.`,
     allOutings: "Toutes les sorties",
     whichOutings: "Quelles sorties",
@@ -71,6 +74,7 @@ const historyStrings = defineStrings({
     outings: (count: number) => plural(count, "sortie", "sorties"),
   },
   en: {
+    cardChip: { rare: "Rare card", exceptional: "Exceptional card" },
     title: "History",
     summary: (count: number, km: string) => `${plural(count, "run", "runs")} · ${km} ${distanceUnit()} in total`,
     rides: (count: number) => ` · ${plural(count, "ride", "rides")}`,
@@ -103,7 +107,8 @@ const historyStrings = defineStrings({
     monthRuns: (count: number, time: string) => `${plural(count, "run", "runs")} · ${time}`,
     nothingYet: "No runs this month yet",
     lastMonth: (month: string, km: string) => `${month}: ${km} ${distanceUnit()}`,
-    monthTotal: (km: string, count: number) => `${km} ${distanceUnit()} · ${count}`,
+    monthTotal: (km: string, count: number, ride: boolean) =>
+      `${km} ${distanceUnit()} · ${ride ? plural(count, "ride", "rides") : plural(count, "run", "runs")}`,
     noMatch: (type: string) => `No “${type}” outings yet.`,
     allOutings: "All outings",
     whichOutings: "Which outings",
@@ -222,6 +227,8 @@ export default function HistoryScreen() {
   const counted = countedSport(only);
   const noMatch = only !== null && shown.length === 0;
   const sections = byMonth(shown).map((group) => ({ ...group, data: group.runs }));
+  // Each run's card, so the ones worth keeping stand out in the list.
+  const cards = cardsOf(runs ?? []);
 
   /**
    * Arm the deletion, and find out what else it would take with it.
@@ -392,6 +399,7 @@ export default function HistoryScreen() {
               aside={s.monthTotal(
                 formatDistance(summed.reduce((total, run) => total + run.distanceM, 0)),
                 summed.length,
+                counted === "cycling",
               )}
             />
           );
@@ -401,6 +409,7 @@ export default function HistoryScreen() {
             <RunRow
               run={item}
               first={index === 0}
+              rarity={cards.get(item.id)?.rarity ?? null}
               onPress={() => router.push({ pathname: "/run/[id]", params: { id: String(item.id) } })}
             />
           </SwipeToDelete>
@@ -462,8 +471,16 @@ function MonthBanner({ runs, now }: { runs: Run[]; now: number }) {
  * the name as small marks of colour, there only when there is something to
  * say.
  */
-function RunRow({ run, first, onPress }: { run: Run; first: boolean; onPress: () => void }) {
+function RunRow({ run, first, rarity, onPress }: {
+  run: Run;
+  first: boolean;
+  /** The run's card: said in the row once it is rare or better. */
+  rarity: Rarity | null;
+  onPress: () => void;
+}) {
+  const s = useStrings(historyStrings);
   const kind = sessionKind(run.sessionId);
+  const prized = rarity === "rare" || rarity === "exceptional" ? rarity : null;
   // What sets this outing apart, as marks: the type when it is not a plain
   // run, and a race tag, which is the one worth spotting in a long list.
   const typed = run.activity !== "run" ? activityName(run.activity) : null;
@@ -483,7 +500,7 @@ function RunRow({ run, first, onPress }: { run: Run; first: boolean; onPress: ()
           <Text style={styles.when} numberOfLines={1}>
             {run.name ? formatDate(run.startedAt) : formatDuration(run.durationS)}
           </Text>
-          {run.weather || kind || typed || raced ? (
+          {run.weather || kind || typed || raced || prized ? (
             <View style={styles.marks}>
               {run.weather ? (
                 <View style={styles.mark}>
@@ -510,6 +527,15 @@ function RunRow({ run, first, onPress }: { run: Run; first: boolean; onPress: ()
               {raced ? (
                 <View style={[styles.chip, styles.chipRace]}>
                   <Text style={[styles.chipText, styles.chipRaceText]}>{raced}</Text>
+                </View>
+              ) : null}
+              {/* The card, in words: filled for an exceptional one, as its
+                  frame is on the card itself. */}
+              {prized ? (
+                <View style={[styles.chip, prized === "exceptional" && styles.chipCard]}>
+                  <Text style={[styles.chipText, prized === "exceptional" && styles.chipCardText]}>
+                    {s.cardChip[prized]}
+                  </Text>
                 </View>
               ) : null}
             </View>
@@ -545,8 +571,8 @@ const styles = StyleSheet.create({
   headerText: { flex: 1 },
   toolbar: { flexDirection: "row", alignItems: "center", paddingHorizontal: GUTTER, paddingBottom: 12 },
   toolbarGap: { flex: 1 },
-  title: { color: colors.text, fontSize: 38, fontFamily: font.bold, letterSpacing: -1.2, lineHeight: 42 },
-  subtitle: { color: colors.subtle, fontFamily: font.regular, fontSize: 15, marginTop: 3 },
+  title: { color: colors.text, fontSize: 28, fontFamily: font.bold, letterSpacing: -0.6, lineHeight: 31 },
+  subtitle: { color: colors.subtle, fontFamily: font.regular, fontSize: 13.5, marginTop: 3 },
 
 
   row: {
@@ -564,23 +590,25 @@ const styles = StyleSheet.create({
   },
   rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   rowText: { flex: 1, gap: 2 },
-  name: { color: colors.text, fontSize: 18.5, fontFamily: font.semibold, letterSpacing: -0.2 },
-  when: { color: colors.subtle, fontSize: 14, fontFamily: font.regular },
+  name: { color: colors.text, fontSize: 16.5, fontFamily: font.semibold, letterSpacing: -0.1 },
+  when: { color: colors.subtle, fontSize: 12.5, fontFamily: font.regular },
   marks: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 3 },
   mark: { flexDirection: "row", alignItems: "center", gap: 3 },
-  markText: { color: colors.muted, fontSize: 13.5, fontFamily: font.medium },
+  markText: { color: colors.muted, fontSize: 12, fontFamily: font.medium },
   chip: {
     paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8,
     backgroundColor: colors.accentSoft,
   },
-  chipText: { color: colors.accent, fontSize: 12.5, fontFamily: font.semibold },
+  chipText: { color: colors.accent, fontSize: 11, fontFamily: font.semibold },
   chipRace: { backgroundColor: colors.warning },
   chipRaceText: { color: colors.accentText },
+  chipCard: { backgroundColor: colors.accent },
+  chipCardText: { color: colors.accentText },
   figures: { alignItems: "flex-end", gap: 1 },
   distance: {
-    color: colors.text, fontSize: 27, fontFamily: font.semibold,
-    letterSpacing: -0.8, fontVariant: ["tabular-nums"],
+    color: colors.text, fontSize: 24.5, fontFamily: font.semibold,
+    letterSpacing: -0.4, fontVariant: ["tabular-nums"],
   },
-  km: { color: colors.subtle, fontSize: 14, fontFamily: font.semibold, letterSpacing: 0 },
-  pace: { color: colors.muted, fontSize: 14, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
+  km: { color: colors.subtle, fontSize: 12.5, fontFamily: font.semibold, letterSpacing: 0 },
+  pace: { color: colors.muted, fontSize: 12.5, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
 });

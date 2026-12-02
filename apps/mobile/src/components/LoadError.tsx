@@ -42,7 +42,7 @@ export function LoadError({ onRetry }: Props) {
 
 const styles = StyleSheet.create({
   box: { paddingHorizontal: 20, paddingVertical: 28, alignItems: "center", gap: 8 },
-  title: { color: colors.text, fontSize: 21, fontFamily: font.bold, letterSpacing: -0.3, textAlign: "center" },
-  detail: { color: colors.muted, fontSize: 15, fontFamily: font.regular, textAlign: "center", maxWidth: 320 },
+  title: { color: colors.text, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3, textAlign: "center" },
+  detail: { color: colors.muted, fontSize: 13.5, fontFamily: font.regular, textAlign: "center", maxWidth: 320 },
   button: { alignSelf: "stretch", marginTop: 8 },
 });

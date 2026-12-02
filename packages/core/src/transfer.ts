@@ -3,8 +3,9 @@ import type { TrackPoint } from "./geo.ts";
 import type { Heart } from "./heart.ts";
 import { parseGroups, type DraftGroup } from "./customSession.ts";
 import { parseLaps, type LapMark } from "./laps.ts";
-import type { Exertion, Goal, PerWeek, PlannedSession } from "./plan.ts";
+import type { Exertion, PerWeek, PlanGoal, PlannedSession } from "./plan.ts";
 import { defineStrings, intlLocale } from "./i18n.ts";
+import { readRaceSettings, type RaceSettings } from "./raceDay.ts";
 import type { RoutePoint } from "./route.ts";
 import type { Weather } from "./weather.ts";
 import { currentEffort, currentSession, currentSessionId, type RanBlock } from "./workout.ts";
@@ -62,6 +63,11 @@ export interface TransferRun {
   laps?: LapMark[];
   /** The pair it was run in, by its id in `shoes`. */
   shoeId?: number | null;
+  /**
+   * The route it followed, by its id in `routes`. Absent from older files.
+   * The account keeps it too, so a run on the web can beat its ghost.
+   */
+  routeId?: number | null;
   /** Absent from older files: a run, untagged. */
   activity?: string;
   tags?: string[];
@@ -78,7 +84,7 @@ export interface TransferRun {
 
 /** The programme, with the sessions already ticked off. */
 export interface TransferPlan {
-  goal: Goal;
+  goal: PlanGoal;
   raceAt: number;
   weeks: number;
   perWeek: PerWeek;
@@ -97,11 +103,15 @@ export interface TransferPlan {
  * list on the other phone takes its own the first time it shows the route.
  */
 export interface TransferRoute {
+  /** Its id on the phone that wrote the file, which runs name it by. Absent from older files. */
+  id?: number;
   name: string;
   createdAt: number;
   waypoints: RoutePoint[];
   legs: RoutePoint[][];
   place: string | null;
+  /** The race planned on it, if any. Absent from older files. */
+  race?: RaceSettings;
 }
 
 /**
@@ -172,8 +182,9 @@ export function readTransfer(text: string): Transfer | null {
           && typeof (run as TransferRun).startedAt === "number"
           && Array.isArray((run as TransferRun).points))
         // A file from an older version spells its sessions in French.
-        .map((run) => ({
+        .map(({ routeId, ...run }) => ({
           ...run,
+          ...(typeof routeId === "number" && Number.isInteger(routeId) ? { routeId } : {}),
           sessionId: typeof run.sessionId === "string" ? currentSessionId(run.sessionId) : null,
           blocks: Array.isArray(run.blocks)
             ? run.blocks.map((block) => ({ ...block, effort: currentEffort(block.effort) }))
@@ -243,7 +254,15 @@ function readRoutes(routes: unknown): TransferRoute[] {
       && typeof (route as TransferRoute).createdAt === "number"
       && Array.isArray((route as TransferRoute).waypoints)
       && Array.isArray((route as TransferRoute).legs))
-    .map((route) => ({ ...route, place: typeof route.place === "string" ? route.place : null }));
+    .map(({ id, race, ...route }) => {
+      const settings = readRaceSettings(race);
+      return {
+        ...route,
+        ...(typeof id === "number" && Number.isInteger(id) ? { id } : {}),
+        ...(settings ? { race: settings } : {}),
+        place: typeof route.place === "string" ? route.place : null,
+      };
+    });
 }
 
 /**
@@ -258,6 +277,9 @@ function readRoutes(routes: unknown): TransferRoute[] {
 // The safety copy's folder and its last write belong to this phone as well.
 // So do the account's last sync, the runs it has sent and the deletions
 // waiting for it: another phone has sent nothing yet.
+/** Where the phone keeps a route's race plan: `racePlan.<route id>`. */
+export const RACE_PLAN_PREFIX = "racePlan.";
+
 const LOCAL_SETTINGS = new Set([
   "routeId", "healthAnchor", "backupFolder", "backupLast", "backupRestoreOffered",
   "accountSync", "accountSyncedRuns", "accountDeleted",
@@ -273,7 +295,10 @@ function readSettingsBag(settings: unknown): Record<string, string> {
   return Object.fromEntries(
     Object.entries(settings as Record<string, unknown>)
       .filter((entry): entry is [string, string] =>
-        typeof entry[1] === "string" && !LOCAL_SETTINGS.has(entry[0])),
+        typeof entry[1] === "string" && !LOCAL_SETTINGS.has(entry[0])
+        // A race plan is kept under the route's row id, which means nothing
+        // elsewhere: it travels with its route instead (`TransferRoute.race`).
+        && !entry[0].startsWith(RACE_PLAN_PREFIX)),
   );
 }
 
