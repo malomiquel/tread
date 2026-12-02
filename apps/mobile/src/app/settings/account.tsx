@@ -6,7 +6,8 @@ import { Button } from "@/components/Button";
 import { Segmented } from "@/components/Segmented";
 import { SettingRow } from "@/components/SettingRow";
 import { SettingsGroup } from "@/components/SettingsGroup";
-import { API_URL, authClient, forgetSync, lastSync, syncNow, type SyncOutcome } from "@/lib/account";
+import { API_URL, authClient, forgetSync, lastSync, restoreFromAccount, syncNow, type SyncOutcome } from "@/lib/account";
+import { listRuns } from "@/lib/db";
 import { defineStrings, intlLocale, useStrings } from "@tread/core/i18n";
 import { colors, font } from "@/lib/theme";
 
@@ -40,6 +41,20 @@ const accountStrings = defineStrings({
       [added > 0 ? `${added} sortie${added > 1 ? "s" : ""} ajoutée${added > 1 ? "s" : ""}` : null,
         updated > 0 ? `${updated} à jour` : null].filter(Boolean).join(" · ") || "Rien de nouveau.",
     syncFailed: "L'envoi n'a pas abouti. Rien n'est perdu : tout est encore sur ce téléphone.",
+    restore: "Récupérer depuis le compte",
+    restoring: (runs: number) => `${runs} sortie${runs > 1 ? "s" : ""}…`,
+    restoreFooter: "Pour un nouveau téléphone ou après une réinstallation. Ce qui est déjà ici reste tel quel ; le lien entre une sortie et son parcours ne revient pas.",
+    restoreTitle: "Récupérer tes données",
+    restoreAsk: "Tes sorties, ton programme, tes parcours, tes chaussures et tes réglages reviennent du compte sur ce téléphone. Rien de ce qui y est déjà n'est remplacé.",
+    restoreGo: "Récupérer",
+    cancel: "Annuler",
+    offerTitle: "Ce téléphone est vide",
+    offer: "Ton compte garde ton historique. Le récupérer ici ?",
+    later: "Plus tard",
+    restored: "Récupéré",
+    restoreFailed: (added: number) => added > 0
+      ? `${added} sortie${added > 1 ? "s" : ""} récupérée${added > 1 ? "s" : ""}, puis la connexion s'est coupée. Relance : seul ce qui manque sera ajouté.`
+      : "La récupération n'a pas abouti. Vérifie ta connexion et réessaie.",
   },
   en: {
     lede: "The same account as on the web: your outings, plan and routes meet there on a large screen. The app works without it, and everything stays on this phone too.",
@@ -68,6 +83,20 @@ const accountStrings = defineStrings({
       [added > 0 ? `${added} outing${added === 1 ? "" : "s"} added` : null,
         updated > 0 ? `${updated} up to date` : null].filter(Boolean).join(" · ") || "Nothing new.",
     syncFailed: "Sending did not go through. Nothing is lost: everything is still on this phone.",
+    restore: "Restore from the account",
+    restoring: (runs: number) => `${runs} outing${runs === 1 ? "" : "s"}…`,
+    restoreFooter: "For a new phone or after reinstalling. What is already here stays as it is; which route an outing followed does not come back.",
+    restoreTitle: "Restore your data",
+    restoreAsk: "Your outings, plan, routes, shoes and settings come back from the account onto this phone. Nothing already here is replaced.",
+    restoreGo: "Restore",
+    cancel: "Cancel",
+    offerTitle: "This phone is empty",
+    offer: "Your account keeps your history. Bring it back here?",
+    later: "Not now",
+    restored: "Restored",
+    restoreFailed: (added: number) => added > 0
+      ? `${added} outing${added === 1 ? "" : "s"} restored, then the connection dropped. Try again: only what is missing will be added.`
+      : "The restore did not go through. Check your connection and try again.",
   },
 });
 
@@ -91,6 +120,8 @@ export default function AccountScreen() {
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncedAt, setSyncedAt] = useState<number | null>(null);
+  /** Outings come back so far, while a restore runs; null when none does. */
+  const [restoring, setRestoring] = useState<number | null>(null);
 
   useFocusEffect(useCallback(() => {
     void lastSync().then((state) => setSyncedAt(state?.at ?? null));
@@ -120,9 +151,20 @@ export default function AccountScreen() {
       }
       setPassword("");
       await refetch();
-      // The first send, straight away: that is what signing in was for.
+      // An empty phone signing in is most likely a new one, or a reinstall:
+      // its history is offered back before anything is sent.
+      let restored = false;
+      if ((await listRuns()).length === 0) {
+        const wanted = await new Promise<boolean>((resolve) => Alert.alert(s.offerTitle, s.offer, [
+          { text: s.later, style: "cancel", onPress: () => resolve(false) },
+          { text: s.restoreGo, onPress: () => resolve(true) },
+        ]));
+        if (wanted) restored = await restore();
+      }
+      // The first send, straight away: that is what signing in was for. All of
+      // it, unless the account was just restored: those runs count as sent.
       setSyncing(true);
-      const outcome = await syncNow("fresh");
+      const outcome = await syncNow(restored ? "now" : "fresh");
       setSyncing(false);
       void lastSync().then((state) => setSyncedAt(state?.at ?? null));
       report(outcome);
@@ -131,6 +173,24 @@ export default function AccountScreen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** True when the account's history came back whole. */
+  async function restore(): Promise<boolean> {
+    setRestoring(0);
+    const outcome = await restoreFromAccount(setRestoring);
+    setRestoring(null);
+    if (outcome.kind === "done") Alert.alert(s.restored, outcome.summary);
+    else if (outcome.kind === "failed") Alert.alert(s.restoreTitle, s.restoreFailed(outcome.added));
+    else await refetch();
+    return outcome.kind === "done";
+  }
+
+  function askRestore() {
+    Alert.alert(s.restoreTitle, s.restoreAsk, [
+      { text: s.cancel, style: "cancel" },
+      { text: s.restoreGo, onPress: () => void restore() },
+    ]);
   }
 
   async function sendNow() {
@@ -161,6 +221,15 @@ export default function AccountScreen() {
             onPress={syncing ? undefined : () => void sendNow()}
           />
           <SettingRow icon="globe-outline" label={s.web} onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/history`)} />
+        </SettingsGroup>
+        <SettingsGroup footer={s.restoreFooter}>
+          <SettingRow
+            icon="cloud-download-outline"
+            label={s.restore}
+            value={restoring !== null ? s.restoring(restoring) : undefined}
+            right={restoring !== null ? <ActivityIndicator size="small" color={colors.accent} /> : undefined}
+            onPress={restoring !== null || syncing ? undefined : askRestore}
+          />
         </SettingsGroup>
         <SettingsGroup>
           <SettingRow label={s.signOut} destructive onPress={() => void authClient.signOut().then(forgetSync).then(() => refetch())} />
