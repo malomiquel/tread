@@ -54,6 +54,7 @@ export function SwipeToDelete({ children, onDelete, label }: Props) {
       overshootRight={false}
       renderRightActions={renderAction}
       containerStyle={styles.container}
+      childrenContainerStyle={styles.row}
     >
       {children}
     </ReanimatedSwipeable>
@@ -91,6 +92,9 @@ function Action({
 
 const styles = StyleSheet.create({
   container: { backgroundColor: colors.danger },
+  // The row covers the red it slides over: a row with no ground of its own
+  // (a `RecordRow`) would otherwise sit on the delete colour at rest.
+  row: { backgroundColor: colors.background },
   actionWrapper: { width: ACTION_WIDTH },
   action: {
     flex: 1,
