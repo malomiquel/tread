@@ -36,6 +36,16 @@ jobs:
         with:
           fetch-depth: 0
 
+      # app.config.js resolves the widget's fonts through the installed
+      # packages, so reading the version needs them in place.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: The version to release
         id: version
         run: |
