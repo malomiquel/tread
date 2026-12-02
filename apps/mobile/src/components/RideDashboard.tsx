@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     color: colors.subtle, fontSize: 10.5, fontFamily: font.semibold, letterSpacing: 1.3, textTransform: "uppercase",
   },
   speed: {
-    color: colors.text, fontSize: 77, lineHeight: 81.5, fontFamily: font.bold, letterSpacing: -1.5,
+    color: colors.text, fontSize: 104, lineHeight: 110, fontFamily: font.bold, letterSpacing: -1,
     fontVariant: ["tabular-nums"],
   },
   unit: { color: colors.subtle, fontSize: 14.5, fontFamily: font.medium, fontVariant: ["tabular-nums"] },

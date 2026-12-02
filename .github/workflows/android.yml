@@ -1,113 +1,34 @@
-# An installable Android build, made by the repository rather than by a
-# laptop.
+# The gate before main: every pull request into main builds the APK and
+# opens it on an emulator, so nothing reaches the branch releases are cut
+# from without having been seen to start.
 #
-# Gradle here rather than EAS: this needs no account, no token and no queue,
-# and the whole of it is visible in one file. The android/ directory is not
-# committed — `expo prebuild` generates it from app.json each time, so there
-# is never a second copy of the configuration to drift out of step with the
-# first.
-#
-# What comes out is signed with the debug key Expo's template leaves in the
-# release config. That is enough to install and enough to update, so long as
-# it is always the same key — which it is, because it ships with the
-# template. It is not enough for the Play Store, and swapping in a real
-# keystore is one secret and four lines when that day comes.
-name: Android APK
+# Also runnable by hand on any branch, to get an installable APK of it as an
+# artifact. Nothing here publishes: releases are `release.yml`'s alone.
+name: Android
 
 on:
-  push:
-    tags: ["v*"]
-  # Run by hand from the Actions tab. With "release" ticked, the run tags the
-  # commit it built with the version it read and publishes the release
-  # itself: a release without having to push a tag from a laptop.
+  pull_request:
+    branches: [main]
+    # Only what can change the app. A change to the web or the docs alone
+    # cannot break the APK, and the build takes half an hour.
+    paths:
+      - "apps/mobile/**"
+      - "packages/core/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/android*.yml"
+      - ".github/scripts/android-smoke.sh"
   workflow_dispatch:
-    inputs:
-      release:
-        description: Tag this commit with its version and publish a release
-        type: boolean
-        default: false
 
-# Attaching the result to a release is a write.
+# A newer push to the same pull request makes the older build pointless.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  apk:
-    name: Build and publish
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          # The version comes from the history: feats and fixes counted,
-          # commits counted. A shallow clone would ship an app that
-          # misreports which build it is, which is the one thing the version
-          # line exists to prevent.
-          fetch-depth: 0
-
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Dependencies
-        run: pnpm install --frozen-lockfile
-
-      # Before building rather than after. A failed build tells you something
-      # is wrong; a green build of code that does not typecheck tells you
-      # nothing at all.
-      - name: Checks
-        run: |
-          pnpm run typecheck
-          pnpm run lint
-          pnpm test
-
-      - name: Generate the Android project
-        # --no-install because the install step has already done it, and prebuild would
-        # otherwise install everything a second time.
-        run: npx expo prebuild --platform android --no-install
-        working-directory: apps/mobile
-
-      - name: Build the APK
-        run: ./gradlew assembleRelease --no-daemon
-        working-directory: apps/mobile/android
-
-      # The config is app.json's, as Expo would pass it: an empty one makes
-      # the version fall back to a major of 1, and the release then names a
-      # version the app itself never shows.
-      - name: Name the file
-        id: apk
-        run: |
-          version=$(node -p "require('./apps/mobile/app.config.js')({ config: require('./apps/mobile/app.json').expo }).version")
-          name="tread-${version}.apk"
-          mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$name"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      # Kept whatever the trigger was, so a manual run still leaves something
-      # installable behind without inventing a release nobody asked for.
-      - name: Keep the APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ steps.apk.outputs.name }}
-          path: ${{ steps.apk.outputs.name }}
-          if-no-files-found: error
-
-      # A release only where a tag or the "release" box says so. One per
-      # manual run would fill the page with builds that were never meant to
-      # be anybody's copy.
-      - name: Publish the release
-        if: github.ref_type == 'tag' || inputs.release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', steps.apk.outputs.version) }}
-        run: |
-          gh release create "$TAG" "${{ steps.apk.outputs.name }}" \
-            --target "$GITHUB_SHA" \
-            --title "Tread ${{ steps.apk.outputs.version }}" \
-            --generate-notes
+  android:
+    name: Android
+    uses: ./.github/workflows/android-build.yml

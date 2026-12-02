@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   ruled: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.hairline },
   ruledGlass: { borderLeftColor: colors.glassRule },
   value: {
-    color: colors.text, fontSize: 16.5, fontFamily: font.display, letterSpacing: -0.3,
+    color: colors.text, fontSize: 22.5, fontFamily: font.display, letterSpacing: -0.2,
     fontVariant: ["tabular-nums"],
   },
   onStage: { color: colors.onStage },

@@ -74,6 +74,27 @@ uploaded by hand in the console; after that the script does it):
 npm run release:android    # builds dist/tread.aab, then uploads it as a draft
 ```
 
+## The Android APK on GitHub
+
+The APK attached to each GitHub release is made by CI, never by hand, and
+never published without having been opened on an emulator first.
+
+- **Before main.** Every pull request into `main` that touches the app runs
+  `Android` (`.github/workflows/android.yml`): types, lint and tests, the
+  APK built, then installed on an Android 14 emulator, opened, and watched
+  for 45 seconds (`.github/scripts/android-smoke.sh`). A crash in the log,
+  or the app closing, fails the check. What the emulator showed is kept as
+  an artifact, `smoke-<version>`, screenshot and log.
+- **A release.** Actions › Release › Run workflow, from `main`
+  (`.github/workflows/release.yml`). It reads the version from the history,
+  refuses if that version is already released (merge a feat or a fix
+  first), runs the same build and emulator check, and only then creates the
+  tag `v<version>` and the release with the APK. There is no tag to type and
+  no tag to push: a tag pushed by hand publishes nothing.
+
+Run `Android` by hand on any branch for an installable APK of it, kept as
+an artifact; it never publishes.
+
 ## Inviting testers (TestFlight)
 
 - **Internal** (up to 100, members of the App Store Connect team): TestFlight

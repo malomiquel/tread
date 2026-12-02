@@ -864,8 +864,8 @@ const styles = StyleSheet.create({
   },
   nameEmpty: { color: colors.subtle, fontFamily: font.regular },
   distance: {
-    color: colors.text, fontSize: 19, fontFamily: font.bold,
-    letterSpacing: -0.4, fontVariant: ["tabular-nums"],
+    color: colors.text, fontSize: 25.5, fontFamily: font.bold,
+    letterSpacing: -0.3, fontVariant: ["tabular-nums"],
   },
 
   sheetBackdrop: {

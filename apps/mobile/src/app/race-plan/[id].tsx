@@ -454,15 +454,15 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingTop: 10, paddingBottom: 60 },
   name: {
-    color: colors.text, fontSize: 18, fontFamily: font.bold, letterSpacing: -0.4,
+    color: colors.text, fontSize: 24.5, fontFamily: font.bold, letterSpacing: -0.2,
     paddingHorizontal: 20, paddingBottom: 14,
   },
   panel: { marginTop: 12, paddingVertical: 16 },
   stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
   target: { flex: 1, alignItems: "center" },
   targetValue: {
-    color: colors.text, fontSize: 25, fontFamily: font.bold,
-    letterSpacing: -0.5, fontVariant: ["tabular-nums"],
+    color: colors.text, fontSize: 34, fontFamily: font.bold,
+    letterSpacing: -0.3, fontVariant: ["tabular-nums"],
   },
   targetDetail: {
     color: colors.subtle, fontSize: 12, fontFamily: font.regular, textAlign: "center",

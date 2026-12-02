@@ -88,39 +88,40 @@ colour. For those only, `literalColors` gives the raw pair (`track`,
 ## Typography
 
 Two families, loaded at launch before anything is drawn: **Onest** for what
-is read, **Unbounded** for what is looked at. Unbounded is wide and
-geometric: page titles, headings and the figures a page leads with, read at
-a glance the way a race clock is. Onest, a plain grotesque, carries running
-text, rows, labels and buttons. Unbounded is far wider than a text face, so
-its sizes run small. (Barlow Condensed is still loaded for the Android
-home-screen widget alone.)
+is read, **Big Shoulders Display** for what is looked at. Big Shoulders is
+condensed and heavy, the lettering of stadium boards and race bibs: page
+titles, headings and the figures a page leads with, set large and still
+narrow, read at a glance mid-stride. Onest, a plain grotesque, carries
+running text, rows, labels and buttons. A tab's title stays on one line and
+shrinks rather than breaking. (Barlow Condensed is still loaded for the
+Android home-screen widget alone.)
 
 | Token | Face |
 |---|---|
 | `font.regular` | Onest 400: running text |
 | `font.medium` | Onest 500: setting labels, tags |
 | `font.semibold` | Onest 600: names, buttons, labels, small figures in a line |
-| `font.bold` | Unbounded 600: page titles, section headings, card titles |
-| `font.display` | Unbounded 600: a figure (banner, metric, `Figures`, the run's pace) |
-| `font.extrabold` | Unbounded 700: the brand name on the share card only |
+| `font.bold` | Big Shoulders Display 800: page titles, section headings, card titles |
+| `font.display` | Big Shoulders Display 800: a figure (banner, metric, `Figures`, the run's pace) |
+| `font.extrabold` | Big Shoulders Display 900: the brand name on the share card only |
 
 ### Scale
 
 | Role | Size | Face | Tracking | Colour |
 |---|---|---|---|---|
-| Page title | 28 | bold | −0.6 | text |
+| Page title | 38 | bold | −0.4 | text |
 | Page subtitle | 13.5 | regular | 0 | subtle |
-| Section heading | 18 | bold | −0.4 | text |
+| Section heading | 24.5 | bold | −0.2 | text |
 | Section aside (total) | 13.5 | semibold | 0 | accent |
-| Card title | 15.5 | bold | −0.3 | text / accentText |
+| Card title | 21 | bold | −0.2 | text / accentText |
 | Row name | 16.5 | semibold | −0.1 | text |
 | Setting label | 15 | medium | 0 | text |
 | Body | 13.5–14 | regular | 0 | muted |
 | Caption, detail | 11.5–13 | regular | 0 | subtle |
 | Group label | 10.5–11.5 | medium/semibold, UPPERCASE | 1.0–1.4 | subtle |
 | Banner label, empty-state label | 13.5 | medium / semibold | 0 | accentText 80 % / muted |
-| Banner figure | 34 (+15.5 unit in `stageGlow`) | display | −1.2 | onStage |
-| Metric | 23.5 (17 compact, 63.5 large) | display | −0.5 | text |
+| Banner figure | 46 (+15.5 unit in `stageGlow`) | display | −0.5 | onStage |
+| Metric | 31.5 (23 compact, 85.5 large) | display | −0.3 | text |
 | Metric label | 10.5, UPPERCASE | semibold | 1.3 | subtle |
 | Button | 16 | semibold | 0 | — |
 | Tab label | 10 | semibold | 0 | accent / subtle |
@@ -201,7 +202,7 @@ Every control is a pill; every block is a soft-cornered card.
 |---|---|
 | `FloatingTabBar` | The bar: Plan · Parcours · **run disc** · Historique · Profil. Five equal slots, before the run on the left, after it on the right. |
 | `HeaderButton` | The action beside a page title. Icon + word. `primary` (filled) for the page's main action (New route); soft for secondary (Import, Settings). |
-| `SummaryBanner` + `BannerTag` | The one figure a page leads with, on the cobalt stage (flat, the same in both appearances, radius 26): compact: label in capitals, the figure at 34 in the display face, and on the same row, at its right, the figures that go with it, small (`figures`); a goal's track under them, 3 high. The month in History, the week in Profile. Tags for a comparison or an invitation, in words only: no flame, no trend arrow. |
+| `SummaryBanner` + `BannerTag` | The one figure a page leads with, on the cobalt stage (flat, the same in both appearances, radius 26): compact: label in capitals, the figure at 46 in the display face, and on the same row, at its right, the figures that go with it, small (`figures`); a goal's track under them, 3 high. The month in History, the week in Profile. Tags for a comparison or an invitation, in words only: no flame, no trend arrow. |
 | `Panel` | A block of a page: `sunken`, radius 24, 12 in from the edge. Its content keeps the page's 20-point gutter (`PANEL_PADDING` inside). Rows on it pass `onPanel`. |
 | `Figures` | A row of figures split by rules, two to a row past two: value bold, unit small, label in capitals. `stage` on the stage (a rule above, no ground), `glass` with a glass ground, `page` on a panel. |
 | `SectionHeader` | A block's heading: bold name left, accent total right. Can be sticky. |
@@ -637,7 +638,7 @@ and go off with Settings › App › Card sounds.
 The web app (`apps/web`) and the landing page (`apps/landing`) are built for
 a large screen, not from the phone's components, but in the same language:
 the palette's CSS variables, a 20 px gutter and hairline rules rather than
-shadows. The web app is set like the phone: Onest for text and Unbounded
+shadows. The web app is set like the phone: Onest for text and Big Shoulders
 for headings and figures (`--font-text`, `--font-display`, every `h1`–`h3`
 in the display face), every control a pill (a 52 px button, 36 px header
 buttons, chips and `Segmented`), panels at 24, the stage flat cobalt at 26.

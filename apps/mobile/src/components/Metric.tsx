@@ -64,15 +64,15 @@ const styles = StyleSheet.create({
   rowRight: { justifyContent: "flex-end" },
   value: {
     color: colors.text,
-    fontSize: 23.5,
+    fontSize: 31.5,
     fontFamily: font.display,
-    letterSpacing: -0.5,
+    letterSpacing: -0.3,
     fontVariant: ["tabular-nums"],
   },
-  large: { fontSize: 63.5, fontFamily: font.display, letterSpacing: -1.3, lineHeight: 66 },
+  large: { fontSize: 85.5, fontFamily: font.display, letterSpacing: -0.9, lineHeight: 89 },
   // No family here on purpose: these only narrow the base style, and naming
   // one would quietly drop the weight it inherits from it.
-  valueCompact: { fontSize: 17, letterSpacing: -0.3 },
+  valueCompact: { fontSize: 23, letterSpacing: -0.2 },
   labelCompact: { fontSize: 10, letterSpacing: 0.9 },
   unitCompact: { fontSize: 11.5 },
   unit: { color: colors.subtle, fontSize: 12.5, fontFamily: font.semibold },

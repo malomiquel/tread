@@ -104,8 +104,8 @@ const styles = StyleSheet.create({
     letterSpacing: 1.6, textTransform: "uppercase",
   },
   value: {
-    color: colors.onStage, fontSize: 34, fontFamily: font.display, letterSpacing: -1.2,
-    fontVariant: ["tabular-nums"], lineHeight: 40,
+    color: colors.onStage, fontSize: 46, fontFamily: font.display, letterSpacing: -0.5,
+    fontVariant: ["tabular-nums"], lineHeight: 54,
   },
   unit: { fontSize: 15.5, fontFamily: font.semibold, letterSpacing: -0.1, color: colors.stageGlow },
   detail: {
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   side: { flexDirection: "row", gap: 14, paddingBottom: 4 },
   figure: { alignItems: "flex-end" },
   figureValue: {
-    color: colors.onStage, fontSize: 13.5, fontFamily: font.display, letterSpacing: -0.3,
+    color: colors.onStage, fontSize: 18, fontFamily: font.display, letterSpacing: -0.2,
     fontVariant: ["tabular-nums"],
   },
   figureUnit: { fontSize: 11, fontFamily: font.medium, opacity: 0.7 },

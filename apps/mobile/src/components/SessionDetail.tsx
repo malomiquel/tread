@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     color: colors.subtle, fontSize: 10, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase",
   },
-  name: { color: colors.text, fontSize: 17, fontFamily: font.bold, letterSpacing: -0.3 },
+  name: { color: colors.text, fontSize: 23, fontFamily: font.bold, letterSpacing: -0.2 },
   detail: {
     color: colors.muted, fontSize: 12.5, fontFamily: font.regular,
     fontVariant: ["tabular-nums"], marginBottom: 6,

@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   paceLabel: {
     color: colors.subtle, fontSize: 10.5, fontFamily: font.semibold, letterSpacing: 1.3, textTransform: "uppercase",
   },
-  pace: { fontSize: 77, lineHeight: 81.5, fontFamily: font.bold, letterSpacing: -1.5, fontVariant: ["tabular-nums"] },
+  pace: { fontSize: 104, lineHeight: 110, fontFamily: font.bold, letterSpacing: -1, fontVariant: ["tabular-nums"] },
   paceUnit: { color: colors.subtle, fontSize: 14.5, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
   gaugeWrap: { gap: 8 },
   hidden: { opacity: 0 },
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     color: colors.subtle, fontSize: 11, fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase",
   },
   blockLeft: { color: colors.accent, fontSize: 13.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
-  blockLabel: { color: colors.text, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3 },
+  blockLabel: { color: colors.text, fontSize: 21, fontFamily: font.bold, letterSpacing: -0.2 },
   track: { height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: colors.hairline },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
   blockNext: { color: colors.muted, fontSize: 13, fontFamily: font.regular },

@@ -30,7 +30,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20, paddingTop: 24, paddingBottom: 8,
     backgroundColor: colors.background,
   },
-  title: { flexShrink: 1, color: colors.text, fontSize: 18, fontFamily: font.bold, letterSpacing: -0.4 },
+  title: { flexShrink: 1, color: colors.text, fontSize: 24.5, fontFamily: font.bold, letterSpacing: -0.2 },
   aside: {
     color: colors.accent, fontSize: 13.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },

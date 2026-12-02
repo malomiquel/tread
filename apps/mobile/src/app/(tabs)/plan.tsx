@@ -426,7 +426,7 @@ export default function PlanScreen() {
     return (
       <SafeAreaView style={styles.screen} edges={["top"]}>
         <View style={styles.head}>
-          <Text style={styles.title}>{s.title}</Text>
+          <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.title}</Text>
         </View>
         {failed ? <LoadError onRetry={load} /> : null}
       </SafeAreaView>
@@ -446,7 +446,7 @@ export default function PlanScreen() {
       <SafeAreaView style={styles.screen} edges={["top"]}>
         <ScrollView contentContainerStyle={{ paddingBottom: tabBarSpace }}>
           <View style={[styles.head, styles.headEmpty]}>
-            <Text style={styles.title}>{s.title}</Text>
+            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.title}</Text>
           </View>
           <EmptyState
             actions={[
@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER, paddingTop: 10,
   },
   title: {
-    flex: 1, color: colors.text, fontSize: 28, fontFamily: font.bold, letterSpacing: -0.6, lineHeight: 31,
+    flex: 1, color: colors.text, fontSize: 38, fontFamily: font.bold, letterSpacing: -0.4, lineHeight: 42,
   },
 
   // The same room under the heading as every other tab leaves above its
@@ -703,7 +703,7 @@ const styles = StyleSheet.create({
     color: colors.onStage, opacity: 0.75, fontSize: 10,
     fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase",
   },
-  nextName: { color: colors.onStage, fontSize: 16.5, fontFamily: font.bold, letterSpacing: -0.3 },
+  nextName: { color: colors.onStage, fontSize: 22.5, fontFamily: font.bold, letterSpacing: -0.2 },
   nextDetail: { color: colors.onStage, opacity: 0.8, fontSize: 12, fontFamily: font.regular },
   // Set apart from the line above it, because it is the one thing in the card
   // that is not about the session itself.

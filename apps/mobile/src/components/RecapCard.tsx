@@ -294,7 +294,7 @@ const BarsRecap = forwardRef<View, { recap: Recap }>(function BarsRecap({ recap 
       <View style={styles.tallBars}>
         <Bars recap={recap} color="rgba(111, 168, 255, 0.45)" peakColor={GLOW} height={250} labels labelColor={SOFT} />
       </View>
-      <Text style={[styles.distance, { fontSize: 41.5, lineHeight: 44.5 }]}>
+      <Text style={[styles.distance, { fontSize: 56, lineHeight: 60 }]}>
         {formatDistance(recap.distanceM)}
         <Text style={[styles.unit, { color: GLOW }]}> {distanceUnit()}</Text>
       </Text>
@@ -313,7 +313,7 @@ const ClearRecap = forwardRef<View, { recap: Recap; blue: boolean }>(function Cl
     <View ref={ref} collapsable={false} style={[styles.card, styles.clearCard]}>
       <View style={styles.clearBlock}>
         <Text style={[styles.period, shade, { color: soft, marginTop: 0 }]}>{periodTitle(recap)}</Text>
-        <Text style={[styles.distance, shade, { color: ink, fontSize: 43, lineHeight: 46 }]}>
+        <Text style={[styles.distance, shade, { color: ink, fontSize: 58, lineHeight: 62 }]}>
           {formatDistance(recap.distanceM)}
           <Text style={[styles.unit, { color: soft }]}> {distanceUnit()}</Text>
         </Text>
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
   cardInner: { flex: 1, padding: 14, gap: 4 },
   cardTop: { flexDirection: "row", justifyContent: "space-between" },
   cardKicker: { fontSize: 10, fontFamily: font.semibold, letterSpacing: 1.5, textTransform: "uppercase" },
-  cardDistance: { fontSize: 35.5, lineHeight: 38.5, fontFamily: font.bold, letterSpacing: -0.7, marginTop: 14, fontVariant: ["tabular-nums"] },
+  cardDistance: { fontSize: 48, lineHeight: 52, fontFamily: font.bold, letterSpacing: -0.5, marginTop: 14, fontVariant: ["tabular-nums"] },
   cardUnit: { fontSize: 16, fontFamily: font.semibold, letterSpacing: 0 },
   cardSub: { fontSize: 11.5, fontFamily: font.medium },
   cardBars: { marginTop: "auto", marginBottom: 10 },
@@ -355,10 +355,10 @@ const styles = StyleSheet.create({
     color: BLUE_INK, fontSize: 10.5, fontFamily: font.semibold, letterSpacing: 2, textTransform: "uppercase", marginTop: 40,
   },
   posterDistance: {
-    color: PAPER_INK, fontSize: 96, lineHeight: 97.5, fontFamily: font.extrabold, letterSpacing: -1.9,
+    color: PAPER_INK, fontSize: 129.5, lineHeight: 131.5, fontFamily: font.extrabold, letterSpacing: -1.3,
     fontVariant: ["tabular-nums"], marginTop: 4,
   },
-  posterUnit: { color: PAPER_INK, fontSize: 22, fontFamily: font.bold, marginTop: -10 },
+  posterUnit: { color: PAPER_INK, fontSize: 29.5, fontFamily: font.bold, marginTop: -10 },
   posterRows: { marginTop: 22 },
   posterRow: {
     flexDirection: "row", justifyContent: "space-between", paddingVertical: 7,
@@ -377,14 +377,14 @@ const styles = StyleSheet.create({
   },
   brand: { flexDirection: "row", alignItems: "center", gap: 7 },
   brandMark: { width: 22, height: 22, borderRadius: 5 },
-  brandName: { color: INK, fontSize: 14, fontFamily: font.extrabold, letterSpacing: 3.4 },
+  brandName: { color: INK, fontSize: 19, fontFamily: font.extrabold, letterSpacing: 3.4 },
   period: {
     color: SOFT, fontSize: 11.5, fontFamily: font.semibold, letterSpacing: 1.3,
     textTransform: "uppercase", marginTop: 44,
   },
   distance: {
-    color: INK, fontSize: 47.5, fontFamily: font.bold, letterSpacing: -1,
-    lineHeight: 52, fontVariant: ["tabular-nums"],
+    color: INK, fontSize: 64, fontFamily: font.bold, letterSpacing: -0.6,
+    lineHeight: 70, fontVariant: ["tabular-nums"],
   },
   unit: { fontSize: 21.5, fontFamily: font.semibold, letterSpacing: 0 },
   sub: { color: SOFT, fontSize: 13.5, fontFamily: font.medium },

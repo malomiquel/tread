@@ -5,7 +5,7 @@ import {
   BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold, useFonts,
 } from "@expo-google-fonts/barlow-condensed";
 import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } from "@expo-google-fonts/onest";
-import { Unbounded_500Medium, Unbounded_600SemiBold, Unbounded_700Bold } from "@expo-google-fonts/unbounded";
+import { BigShouldersDisplay_800ExtraBold, BigShouldersDisplay_900Black } from "@expo-google-fonts/big-shoulders-display";
 import Constants from "expo-constants";
 import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -125,9 +125,8 @@ export default function RootLayout() {
     Onest_500Medium,
     Onest_600SemiBold,
     Onest_700Bold,
-    Unbounded_500Medium,
-    Unbounded_600SemiBold,
-    Unbounded_700Bold,
+    BigShouldersDisplay_800ExtraBold,
+    BigShouldersDisplay_900Black,
     // Still read by the Android home-screen widget, which draws outside React.
     BarlowCondensed_400Regular,
     BarlowCondensed_500Medium,
@@ -262,7 +261,7 @@ export default function RootLayout() {
           headerTintColor: literalColors.text[scheme],
           // The bar is native and would set its title and back button in the
           // system face; it is given the app's own, like every other word.
-          headerTitleStyle: { fontFamily: font.bold, fontSize: 16 },
+          headerTitleStyle: { fontFamily: font.bold, fontSize: 29.5 },
           headerBackTitleStyle: { fontFamily: font.medium },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.background },
@@ -393,7 +392,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     padding: 24,
   },
-  errorTitle: { color: colors.text, fontSize: 18, fontFamily: font.bold, textAlign: "center", marginBottom: 8 },
+  errorTitle: { color: colors.text, fontSize: 24.5, fontFamily: font.bold, textAlign: "center", marginBottom: 8 },
   errorText: { color: colors.muted, fontSize: 14, fontFamily: font.regular, textAlign: "center", marginBottom: 16 },
   error: { color: colors.subtle, fontSize: 12, fontFamily: font.regular, textAlign: "center" },
 });

@@ -1,20 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Onest, Unbounded } from "next/font/google";
+import { Big_Shoulders, Onest } from "next/font/google";
 import { defineStrings } from "@tread/core/i18n";
 import { paletteCss } from "@tread/core/palette";
 import { requestLanguage } from "@/lib/server/locale";
 import "./globals.css";
 
-// Onest for what is read, Unbounded for what is looked at: titles,
-// headings and the figures a page leads with, as on the phone.
+// Onest for what is read, Big Shoulders (its display cut) for what is looked at:
+// titles, headings and the figures a page leads with, as on the phone.
 const text = Onest({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-text",
 });
-const display = Unbounded({
+// Variable with its optical size axis, so large titles and figures take the
+// display cut on their own, as the phone's Big Shoulders Display does.
+const display = Big_Shoulders({
   subsets: ["latin"],
-  weight: ["600", "700"],
+  weight: "variable",
+  axes: ["opsz"],
   variable: "--font-display",
 });
 
