@@ -64,11 +64,29 @@ const withoutICloud = process.env.TREAD_NO_ICLOUD === "1";
 const ICLOUD_PLUGINS = ["react-native-cloud-storage", "./plugins/withICloudFolderName"];
 const pluginName = (plugin) => (Array.isArray(plugin) ? plugin[0] : plugin);
 
+/**
+ * The widget's fonts, found where the package manager actually put them.
+ *
+ * app.json names them by package path; with pnpm's hoisted linker the
+ * package sits in the workspace's root node_modules, not the app's, and a
+ * path written relative to the app breaks the Android prebuild. Resolving
+ * through Node finds the file wherever it was installed.
+ */
+const resolveWidgetFonts = (plugin) => {
+  if (!Array.isArray(plugin) || plugin[0] !== "react-native-android-widget") return plugin;
+  const [name, options] = plugin;
+  const fonts = (options.fonts ?? []).map((font) =>
+    require.resolve(font.replace(/^\.\/node_modules\//, ""), { paths: [__dirname] }),
+  );
+  return [name, { ...options, fonts }];
+};
+
 module.exports = ({ config }) => ({
   ...config,
-  plugins: withoutICloud
+  plugins: (withoutICloud
     ? (config.plugins ?? []).filter((plugin) => !ICLOUD_PLUGINS.includes(pluginName(plugin)))
-    : config.plugins,
+    : (config.plugins ?? [])
+  ).map(resolveWidgetFonts),
   version: version(config.version ?? "1.0.0"),
   ios: { ...config.ios, buildNumber },
   android: { ...config.android, versionCode: Number(buildNumber) },
