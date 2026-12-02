@@ -7,6 +7,8 @@
     "@better-auth/expo": "1.7.26",
     "@dr.pogodin/react-native-static-server": "^0.28.0",
     "@expo-google-fonts/barlow-condensed": "^0.4.1",
+    "@expo-google-fonts/onest": "^0.4.2",
+    "@expo-google-fonts/unbounded": "^0.4.1",
     "@expo/dom-webview": "~58.0.2",
     "@expo/ui": "~58.0.29",
     "@expo/vector-icons": "^15.0.2",

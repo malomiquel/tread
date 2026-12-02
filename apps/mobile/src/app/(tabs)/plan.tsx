@@ -1,7 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Panel, PANEL_INSET, PANEL_PADDING } from "@/components/Panel";
-import { LinearGradient } from "expo-linear-gradient";
-import { palette } from "@tread/core/palette";
 import { useFocusEffect, useRouter, useScrollToTop } from "expo-router";
 import { useCallback, useState, useRef } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -146,6 +144,11 @@ const dayName = (at: number): string =>
 const dateName = (at: number): string =>
   new Date(at).toLocaleDateString(intlLocale(), { day: "numeric", month: "short" });
 
+/** The kinds that are work rather than running easy, marked by the row's edge. */
+const HARD: ReadonlySet<string> = new Set(["interval", "tempo", "race", "hills", "climb", "downhill"]);
+/** Enough dashes to fill the tallest row; the edge clips the rest. */
+const DASHES = [0, 1, 2, 3, 4, 5, 6, 7];
+
 const ICONS: Record<string, React.ComponentProps<typeof Ionicons>["name"]> = {
   easy: "walk",
   long: "trail-sign",
@@ -188,6 +191,9 @@ function SessionRow({
   const done = entry.settled;
   const skipped = entry.settled && entry.runId === null;
   const isToday = entry.at === today;
+  // Today's session, still to run, is the one thing to do: it alone is
+  // filled, in the accent, the way the run button is.
+  const now = isToday && !done;
   const minutes = sessionMinutes(entry.session);
 
   return (
@@ -201,20 +207,31 @@ function SessionRow({
             ? s.doneLabel(name, dayName(entry.at))
             : `${name}, ${dayName(entry.at)}`
       }
-      style={({ pressed }) => [styles.row, isToday && styles.rowToday, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, now && styles.rowNow, pressed && styles.pressed]}
     >
-      <View style={[styles.mark, (done || entry.kind === "race") && styles.markFilled]}>
+      {now ? null : (
+        // Solid once run, broken while still planned: the plan and what was
+        // done read apart without a word.
+        <View style={styles.edge}>
+          {done ? (
+            <View style={[styles.edgeDash, styles.edgeSolid, HARD.has(entry.kind) && styles.edgeHard]} />
+          ) : (
+            DASHES.map((dash) => <View key={dash} style={[styles.edgeDash, HARD.has(entry.kind) && styles.edgeHard]} />)
+          )}
+        </View>
+      )}
+      <View style={[styles.mark, (done || entry.kind === "race") && styles.markFilled, now && styles.markNow]}>
         <Ionicons
           name={skipped ? "remove" : done ? "checkmark" : ICONS[entry.kind]}
           size={15}
-          color={done || entry.kind === "race" ? colors.accentText : colors.accent}
+          color={now ? colors.accent : done || entry.kind === "race" ? colors.accentText : colors.accent}
         />
       </View>
       <View style={styles.rowBody}>
-        <Text style={[styles.rowName, done && styles.rowDone]} numberOfLines={1}>
+        <Text style={[styles.rowName, done && styles.rowDone, now && styles.onNow]} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={styles.rowDetail}>
+        <Text style={[styles.rowDetail, now && styles.onNowSoft]}>
           {skipped ? s.skipped : kindName(entry.kind)} · {minutes} min · {sessionTargetName(entry.session, entry.targetSKm)}
         </Text>
       </View>
@@ -224,13 +241,13 @@ function SessionRow({
           Only ahead of you. What the sky did on a session already run or
           already passed changes nothing anybody can act on. */}
       <View style={styles.rowWhen}>
-        <Text style={[styles.rowDay, isToday && styles.rowDayToday]}>
+        <Text style={[styles.rowDay, isToday && styles.rowDayToday, now && styles.onNow]}>
           {isToday && !done ? s.today : dayName(entry.at)}
         </Text>
         {forecast && !entry.settled ? (
           <View style={styles.rowWeather}>
-            <Ionicons name={weatherIcon(forecast.code, true)} size={12} color={colors.subtle} />
-            <Text style={styles.rowWeatherText}>{forecastBrief(forecast)}</Text>
+            <Ionicons name={weatherIcon(forecast.code, true)} size={12} color={now ? colors.accentText : colors.subtle} />
+            <Text style={[styles.rowWeatherText, now && styles.onNowSoft]}>{forecastBrief(forecast)}</Text>
           </View>
         ) : null}
       </View>
@@ -506,7 +523,7 @@ export default function PlanScreen() {
       <View style={styles.fill}>
         <ScrollView ref={page} contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}>
           <View style={styles.head}>
-            <Text style={styles.title}>
+            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {trail
                 ? s.trailTitle(`${Math.round(toDistanceUnits(trail.distanceM))} ${distanceUnit()}`)
                 : goal ? goalName(goal.id) : s.programme}
@@ -550,13 +567,6 @@ export default function PlanScreen() {
               style={({ pressed }) => [styles.next, pressed && styles.pressed]}
             >
               {/* The plan's lead, on the same stage as the profile's week. */}
-              <LinearGradient
-                colors={[palette.stageGlow.light, palette.stage.light, palette.stage.light]}
-                locations={[0, 0.6, 1]}
-                start={{ x: 1.1, y: -0.3 }}
-                end={{ x: 0.2, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
               <View style={styles.nextBody}>
                 <Text style={styles.nextLabel}>
                   {next.at <= today ? s.dueNow : s.nextOn(dayName(next.at))}
@@ -652,14 +662,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER, paddingTop: 10,
   },
   title: {
-    flex: 1, color: colors.text, fontSize: 38, fontFamily: font.bold, letterSpacing: -1.2, lineHeight: 42,
+    flex: 1, color: colors.text, fontSize: 28, fontFamily: font.bold, letterSpacing: -0.6, lineHeight: 31,
   },
 
   // The same room under the heading as every other tab leaves above its
   // content, so an empty plan lines up with an empty history.
   headEmpty: { paddingBottom: 14 },
   lede: {
-    color: colors.muted, fontFamily: font.regular, fontSize: 15,
+    color: colors.muted, fontFamily: font.regular, fontSize: 13.5,
     paddingHorizontal: GUTTER, marginTop: 2,
   },
 
@@ -669,13 +679,13 @@ const styles = StyleSheet.create({
   },
   barFill: { height: "100%", borderRadius: 2, backgroundColor: colors.accent },
   caption: {
-    color: colors.subtle, fontSize: 13, fontFamily: font.regular,
+    color: colors.subtle, fontSize: 11.5, fontFamily: font.regular,
     paddingHorizontal: GUTTER, marginTop: 6,
   },
 
   eased: {
-    color: colors.warning, fontFamily: font.regular, fontSize: 13.5,
-    lineHeight: 19, paddingHorizontal: GUTTER, paddingTop: 10,
+    color: colors.warning, fontFamily: font.regular, fontSize: 12,
+    lineHeight: 17, paddingHorizontal: GUTTER, paddingTop: 10,
   },
   next: {
     flexDirection: "row", alignItems: "center", gap: 12,
@@ -690,31 +700,31 @@ const styles = StyleSheet.create({
   nextPlayIcon: { marginLeft: 3 },
   nextBody: { flex: 1, gap: 1 },
   nextLabel: {
-    color: colors.onStage, opacity: 0.75, fontSize: 11,
+    color: colors.onStage, opacity: 0.75, fontSize: 10,
     fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase",
   },
-  nextName: { color: colors.onStage, fontSize: 22, fontFamily: font.bold, letterSpacing: -0.5 },
-  nextDetail: { color: colors.onStage, opacity: 0.8, fontSize: 13.5, fontFamily: font.regular },
+  nextName: { color: colors.onStage, fontSize: 16.5, fontFamily: font.bold, letterSpacing: -0.3 },
+  nextDetail: { color: colors.onStage, opacity: 0.8, fontSize: 12, fontFamily: font.regular },
   // Set apart from the line above it, because it is the one thing in the card
   // that is not about the session itself.
   forecast: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 5 },
   forecastText: {
-    color: colors.onStage, opacity: 0.8, fontSize: 13.5,
+    color: colors.onStage, opacity: 0.8, fontSize: 12,
     fontFamily: font.medium, flexShrink: 1,
   },
   finished: {
-    color: colors.muted, fontFamily: font.regular, fontSize: 15.5,
-    paddingHorizontal: GUTTER, marginTop: 20, lineHeight: 22,
+    color: colors.muted, fontFamily: font.regular, fontSize: 14,
+    paddingHorizontal: GUTTER, marginTop: 20, lineHeight: 20,
   },
 
   week: { marginTop: 22 },
   chapterLine: {
-    color: colors.accent, fontFamily: font.semibold, fontSize: 14.5,
+    color: colors.accent, fontFamily: font.semibold, fontSize: 13,
     paddingHorizontal: GUTTER, marginTop: 14,
   },
   views: { paddingHorizontal: GUTTER, marginTop: 16 },
   weekTitle: {
-    color: colors.subtle, fontSize: 13, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase",
     paddingHorizontal: GUTTER, marginBottom: 8,
   },
@@ -723,26 +733,38 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 12,
     paddingHorizontal: PANEL_PADDING + 6, paddingVertical: 10,
   },
-  rowToday: { backgroundColor: colors.background },
+  rowNow: { backgroundColor: colors.accent, marginHorizontal: 6, paddingHorizontal: PANEL_PADDING, borderRadius: 18 },
+  onNow: { color: colors.accentText },
+  onNowSoft: { color: colors.accentText, opacity: 0.75 },
+  markNow: { backgroundColor: colors.accentText },
+  // The session's weight, as a rule at its left: hard work in the accent,
+  // easy running in grey. Read before the name is.
+  edge: {
+    position: "absolute", left: PANEL_PADDING - 2, top: 12, bottom: 12, width: 3,
+    gap: 3, overflow: "hidden",
+  },
+  edgeDash: { height: 5, borderRadius: 1.5, backgroundColor: colors.subtle },
+  edgeSolid: { flex: 1 },
+  edgeHard: { backgroundColor: colors.accent },
   mark: {
     width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center",
     backgroundColor: colors.accentSoft,
   },
   markFilled: { backgroundColor: colors.accent },
   rowBody: { flex: 1, gap: 1 },
-  rowName: { color: colors.text, fontSize: 16.5, fontFamily: font.semibold },
+  rowName: { color: colors.text, fontSize: 15, fontFamily: font.semibold },
   rowDone: { color: colors.subtle, textDecorationLine: "line-through" },
-  rowDetail: { color: colors.subtle, fontSize: 13, fontFamily: font.regular },
+  rowDetail: { color: colors.subtle, fontSize: 11.5, fontFamily: font.regular },
   rowWhen: { alignItems: "flex-end", gap: 2 },
-  rowDay: { color: colors.subtle, fontSize: 13, fontFamily: font.regular },
+  rowDay: { color: colors.subtle, fontSize: 11.5, fontFamily: font.regular },
   rowWeather: { flexDirection: "row", alignItems: "center", gap: 3 },
   rowWeatherText: {
-    color: colors.subtle, fontSize: 12, fontFamily: font.medium,
+    color: colors.subtle, fontSize: 11, fontFamily: font.medium,
     fontVariant: ["tabular-nums"],
   },
   rowDayToday: { color: colors.accent, fontFamily: font.semibold },
 
   abandon: { alignItems: "center", paddingVertical: 24 },
-  abandonLabel: { color: colors.danger, fontSize: 14.5, fontFamily: font.semibold },
+  abandonLabel: { color: colors.danger, fontSize: 13, fontFamily: font.semibold },
   pressed: { opacity: 0.85 },
 });

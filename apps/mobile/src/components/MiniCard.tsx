@@ -79,10 +79,10 @@ const styles = StyleSheet.create({
   art: { flex: 1, alignItems: "center", justifyContent: "center" },
   row: { paddingHorizontal: 20, gap: 10 },
   number: {
-    fontSize: 11, fontFamily: font.semibold, letterSpacing: 1, textTransform: "uppercase",
+    fontSize: 10, fontFamily: font.semibold, letterSpacing: 1, textTransform: "uppercase",
     fontVariant: ["tabular-nums"],
   },
   foot: { gap: 1 },
-  name: { fontSize: 14, fontFamily: font.bold, letterSpacing: -0.2 },
-  rarity: { fontSize: 11, fontFamily: font.semibold, letterSpacing: 1, textTransform: "uppercase" },
+  name: { fontSize: 11.5, fontFamily: font.semibold },
+  rarity: { fontSize: 10, fontFamily: font.semibold, letterSpacing: 1, textTransform: "uppercase" },
 });

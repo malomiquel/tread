@@ -44,17 +44,17 @@ export function SettingsGroup({ title, footer, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  // Set like every other panel of the app: 12 in from the edge, radius 20, its
+  // Set like every other panel of the app: 12 in from the edge, radius 24, its
   // labels and rows on the page's 20-point gutter.
   group: { marginTop: 22, paddingHorizontal: PANEL_INSET },
   title: {
-    color: colors.subtle, fontSize: 12, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 11, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase", marginHorizontal: PANEL_PADDING, marginBottom: 8,
   },
-  block: { borderRadius: 20, paddingHorizontal: 14, backgroundColor: colors.sunken },
+  block: { borderRadius: 24, paddingHorizontal: 14, backgroundColor: colors.sunken },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline },
   footer: {
-    color: colors.subtle, fontSize: 13, fontFamily: font.regular, lineHeight: 18,
+    color: colors.subtle, fontSize: 11.5, fontFamily: font.regular, lineHeight: 16,
     marginHorizontal: PANEL_PADDING, marginTop: 8,
   },
 });

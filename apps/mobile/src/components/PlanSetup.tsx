@@ -1017,7 +1017,7 @@ const styles = StyleSheet.create({
   segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.accentSoft },
   segmentOn: { backgroundColor: colors.accent },
   question: {
-    color: colors.text, fontSize: 30, fontFamily: font.bold, letterSpacing: -0.6, lineHeight: 34,
+    color: colors.text, fontSize: 22, fontFamily: font.bold, letterSpacing: -0.4, lineHeight: 25,
   },
   options: { gap: 10, marginTop: 18 },
   option: {
@@ -1027,23 +1027,23 @@ const styles = StyleSheet.create({
   },
   optionOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   optionText: { flex: 1, gap: 2 },
-  optionTitle: { color: colors.text, fontSize: 17, fontFamily: font.semibold },
+  optionTitle: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold },
   optionTitleOn: { color: colors.accent },
-  optionDetail: { color: colors.muted, fontSize: 14, fontFamily: font.regular, lineHeight: 19 },
+  optionDetail: { color: colors.muted, fontSize: 12.5, fontFamily: font.regular, lineHeight: 17 },
   chosenDate: {
-    color: colors.accent, fontSize: 15.5, fontFamily: font.semibold, textAlign: "center", marginTop: 12,
+    color: colors.accent, fontSize: 14, fontFamily: font.semibold, textAlign: "center", marginTop: 12,
   },
   recap: { marginHorizontal: -16, marginTop: -8 },
   pacesFlat: { marginTop: 0, borderTopWidth: 0, paddingTop: 0 },
-  size: { color: colors.muted, fontSize: 15, fontFamily: font.regular, marginTop: 18, textAlign: "center" },
+  size: { color: colors.muted, fontSize: 13.5, fontFamily: font.regular, marginTop: 18, textAlign: "center" },
   footer: { paddingHorizontal: GUTTER, paddingTop: 8 },
-  cancelLabel: { color: colors.accent, fontSize: 16.5, fontFamily: font.semibold },
-  lede: { color: colors.muted, fontFamily: font.regular, fontSize: 15.5, lineHeight: 22, marginTop: 4 },
+  cancelLabel: { color: colors.accent, fontSize: 15, fontFamily: font.semibold },
+  lede: { color: colors.muted, fontFamily: font.regular, fontSize: 14, lineHeight: 20, marginTop: 4 },
   section: {
-    color: colors.subtle, fontSize: 13, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase", marginTop: 26, marginBottom: 8,
   },
-  hint: { color: colors.subtle, fontFamily: font.regular, fontSize: 13.5, lineHeight: 19, marginBottom: 10 },
+  hint: { color: colors.subtle, fontFamily: font.regular, fontSize: 12, lineHeight: 17, marginBottom: 10 },
 
 
 
@@ -1053,23 +1053,23 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline,
   },
   dayPickOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  dayPickLabel: { color: colors.text, fontSize: 15, fontFamily: font.semibold },
+  dayPickLabel: { color: colors.text, fontSize: 13.5, fontFamily: font.semibold },
   dayPickLabelOn: { color: colors.accentText },
 
   stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
   target: { flex: 1, alignItems: "center" },
   targetValue: {
-    color: colors.text, fontSize: 34, fontFamily: font.bold,
+    color: colors.text, fontSize: 25, fontFamily: font.bold,
     letterSpacing: -0.5, fontVariant: ["tabular-nums"],
   },
-  targetDetail: { color: colors.subtle, fontSize: 13.5, fontFamily: font.regular },
+  targetDetail: { color: colors.subtle, fontSize: 12, fontFamily: font.regular },
 
   warn: {
-    color: colors.warning, fontFamily: font.regular, fontSize: 13.5,
-    lineHeight: 19, marginTop: 10,
+    color: colors.warning, fontFamily: font.regular, fontSize: 12,
+    lineHeight: 17, marginTop: 10,
   },
   courseSize: {
-    color: colors.accent, fontSize: 15.5, fontFamily: font.semibold, marginTop: 22, marginBottom: 6,
+    color: colors.accent, fontSize: 14, fontFamily: font.semibold, marginTop: 22, marginBottom: 6,
   },
   estimate: { marginTop: 14 },
   timed: { marginTop: 16 },
@@ -1078,8 +1078,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, paddingTop: 12,
   },
   pace: { width: "50%", paddingVertical: 5 },
-  paceLabel: { color: colors.subtle, fontSize: 13, fontFamily: font.regular },
-  paceValue: { color: colors.text, fontSize: 17, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
+  paceLabel: { color: colors.subtle, fontSize: 11.5, fontFamily: font.regular },
+  paceValue: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
 
   pressed: { opacity: 0.85 },
 });

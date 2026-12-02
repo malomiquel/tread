@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingTop: 4, paddingBottom: 48 },
   lede: {
-    color: colors.muted, fontSize: 15, fontFamily: font.regular, lineHeight: 20,
+    color: colors.muted, fontSize: 13.5, fontFamily: font.regular, lineHeight: 18,
     paddingHorizontal: 20, minHeight: 40, marginBottom: 8,
   },
   tags: { flexDirection: "row", flexWrap: "wrap", columnGap: 6, marginTop: 8 },
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   chips: { paddingBottom: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, paddingHorizontal: 20 },
   note: {
-    color: colors.subtle, fontSize: 14.5, fontFamily: font.regular, lineHeight: 20,
+    color: colors.subtle, fontSize: 13, fontFamily: font.regular, lineHeight: 18,
     paddingHorizontal: 20, minHeight: 40,
   },
 });

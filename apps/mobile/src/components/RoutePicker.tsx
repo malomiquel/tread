@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   sheet: { width: "100%", maxWidth: 380, ...floatingShadow },
   panel: { borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16, gap: 10 },
   title: {
-    color: colors.subtle, fontSize: 11, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 10, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase",
   },
   list: { maxHeight: 380 },
@@ -185,17 +185,17 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.55 },
   rowText: { flex: 1, gap: 2 },
-  name: { color: colors.text, fontSize: 17, fontFamily: font.semibold, letterSpacing: -0.2 },
+  name: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold, letterSpacing: -0.1 },
   nameOn: { color: colors.accent },
-  detail: { color: colors.muted, fontSize: 13.5, fontFamily: font.regular },
+  detail: { color: colors.muted, fontSize: 12, fontFamily: font.regular },
   laps: {
     gap: 8, paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline,
   },
   stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
   lapsValue: {
-    flex: 1, textAlign: "center", color: colors.text, fontSize: 17, fontFamily: font.semibold,
+    flex: 1, textAlign: "center", color: colors.text, fontSize: 15.5, fontFamily: font.semibold,
     fontVariant: ["tabular-nums"],
   },
-  hint: { color: colors.subtle, fontSize: 13.5, fontFamily: font.regular, lineHeight: 19 },
+  hint: { color: colors.subtle, fontSize: 12, fontFamily: font.regular, lineHeight: 17 },
 });

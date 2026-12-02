@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   plot: { flex: 1, height: HEIGHT, borderRadius: 8, overflow: "hidden", backgroundColor: colors.sunken },
   scale: { justifyContent: "space-between", paddingVertical: 2 },
   mark: {
-    color: colors.subtle, fontSize: 12.5, fontFamily: font.medium,
+    color: colors.subtle, fontSize: 11, fontFamily: font.medium,
     fontVariant: ["tabular-nums"], textAlign: "right",
   },
 });

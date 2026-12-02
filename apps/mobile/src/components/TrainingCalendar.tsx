@@ -157,10 +157,10 @@ export function TrainingCalendar({ runs, aside = [], now, onOpenRun, bottomSpace
 
 const styles = StyleSheet.create({
   month: { paddingHorizontal: 20, paddingTop: 18 },
-  title: { color: colors.text, fontSize: 21, fontFamily: font.bold, letterSpacing: -0.3, marginBottom: 8 },
+  title: { color: colors.text, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3, marginBottom: 8 },
   row: { flexDirection: "row", alignItems: "center" },
   initial: {
-    flex: 1, textAlign: "center", color: colors.subtle, fontSize: 12,
+    flex: 1, textAlign: "center", color: colors.subtle, fontSize: 11,
     fontFamily: font.semibold, paddingBottom: 4,
   },
   cell: { flex: 1, height: CELL + 4, alignItems: "center", justifyContent: "center" },
@@ -171,10 +171,10 @@ const styles = StyleSheet.create({
     position: "absolute", width: CELL - 6, height: CELL - 6, borderRadius: (CELL - 6) / 2,
     borderWidth: 1.5, borderColor: colors.accent,
   },
-  date: { color: colors.muted, fontSize: 13.5, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
+  date: { color: colors.muted, fontSize: 12, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
   dateOnMark: { color: colors.accent, fontFamily: font.semibold },
   total: {
-    width: 44, textAlign: "right", color: colors.accent, fontSize: 13.5,
+    width: 44, textAlign: "right", color: colors.accent, fontSize: 12,
     fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
 });

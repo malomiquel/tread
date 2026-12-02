@@ -1,6 +1,4 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, Text, View } from "react-native";
-import { palette } from "@tread/core/palette";
 import type { Figure } from "@/components/Figures";
 import { PANEL_INSET } from "@/components/Panel";
 import { PressableScale } from "@/components/PressableScale";
@@ -22,8 +20,8 @@ interface Props {
 }
 
 /**
- * The one figure a tab leads with, on the cobalt stage of the landing page:
- * lit from the top right, the same in both appearances, white on it.
+ * The one figure a tab leads with, on the cobalt stage: flat, the same in
+ * both appearances, white on it, the figure set wide in the display face.
  *
  * Compact on purpose: one row holds the figure and, at its right, the two or
  * three that go with it, so the stage leads the page without filling it.
@@ -34,13 +32,6 @@ export function SummaryBanner({
 }: Props) {
   const body = (
     <>
-      <LinearGradient
-        colors={[palette.stageGlow.light, palette.stage.light, palette.stage.light]}
-        locations={[0, 0.6, 1]}
-        start={{ x: 1.1, y: -0.3 }}
-        end={{ x: 0.2, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
       <View style={styles.row}>
         <View style={styles.lead}>
           <Text style={styles.label}>{label}</Text>
@@ -88,9 +79,9 @@ export function BannerTag({ children }: { children: React.ReactNode }) {
 
 /** Text set on the stage. */
 export const bannerText = StyleSheet.create({
-  tag: { color: colors.onStage, fontSize: 13, fontFamily: font.medium },
+  tag: { color: colors.onStage, fontSize: 11.5, fontFamily: font.medium },
   soft: {
-    color: colors.onStage, opacity: 0.85, fontSize: 13.5, fontFamily: font.medium,
+    color: colors.onStage, opacity: 0.85, fontSize: 12, fontFamily: font.medium,
     fontVariant: ["tabular-nums"],
   },
 });
@@ -103,33 +94,33 @@ export const bannerGoal = StyleSheet.create({
 
 const styles = StyleSheet.create({
   banner: {
-    marginHorizontal: PANEL_INSET, marginBottom: 4, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12,
-    borderRadius: 20, overflow: "hidden", backgroundColor: colors.stage,
+    marginHorizontal: PANEL_INSET, marginBottom: 4, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 16,
+    borderRadius: 26, overflow: "hidden", backgroundColor: colors.stage,
   },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
   lead: { flex: 1, minWidth: 0 },
   label: {
-    color: colors.onStage, opacity: 0.75, fontSize: 11, fontFamily: font.semibold,
+    color: colors.onStage, opacity: 0.75, fontSize: 10, fontFamily: font.semibold,
     letterSpacing: 1.6, textTransform: "uppercase",
   },
   value: {
-    color: colors.onStage, fontSize: 38, fontFamily: font.bold, letterSpacing: -1.1,
-    fontVariant: ["tabular-nums"], lineHeight: 42,
+    color: colors.onStage, fontSize: 34, fontFamily: font.display, letterSpacing: -1.2,
+    fontVariant: ["tabular-nums"], lineHeight: 40,
   },
-  unit: { fontSize: 17, fontFamily: font.semibold, letterSpacing: -0.2, color: colors.stageGlow },
+  unit: { fontSize: 15.5, fontFamily: font.semibold, letterSpacing: -0.1, color: colors.stageGlow },
   detail: {
-    color: colors.onStage, opacity: 0.85, fontSize: 14, fontFamily: font.regular,
+    color: colors.onStage, opacity: 0.85, fontSize: 12.5, fontFamily: font.regular,
     fontVariant: ["tabular-nums"],
   },
   side: { flexDirection: "row", gap: 14, paddingBottom: 4 },
   figure: { alignItems: "flex-end" },
   figureValue: {
-    color: colors.onStage, fontSize: 18, fontFamily: font.semibold, letterSpacing: -0.3,
+    color: colors.onStage, fontSize: 13.5, fontFamily: font.display, letterSpacing: -0.3,
     fontVariant: ["tabular-nums"],
   },
-  figureUnit: { fontSize: 12, opacity: 0.7 },
+  figureUnit: { fontSize: 11, fontFamily: font.medium, opacity: 0.7 },
   figureLabel: {
-    color: colors.onStage, opacity: 0.65, fontSize: 11, fontFamily: font.semibold,
+    color: colors.onStage, opacity: 0.65, fontSize: 10, fontFamily: font.semibold,
     letterSpacing: 1.1, textTransform: "uppercase",
   },
   tag: {

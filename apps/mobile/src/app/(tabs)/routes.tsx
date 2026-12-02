@@ -569,8 +569,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 14,
   },
   headText: { flex: 1 },
-  title: { color: colors.text, fontSize: 38, fontFamily: font.bold, letterSpacing: -1.2, lineHeight: 42 },
-  subtitle: { color: colors.subtle, fontFamily: font.regular, fontSize: 15, marginTop: 3 },
+  title: { color: colors.text, fontSize: 28, fontFamily: font.bold, letterSpacing: -0.6, lineHeight: 31 },
+  subtitle: { color: colors.subtle, fontFamily: font.regular, fontSize: 13.5, marginTop: 3 },
   pressed: { opacity: 0.6 },
 
   tools: { gap: 10, paddingBottom: 12 },
@@ -578,8 +578,8 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: GUTTER,
     paddingHorizontal: 12, height: 40, borderRadius: 10, backgroundColor: colors.sunken,
   },
-  searchInput: { flex: 1, color: colors.text, fontSize: 16, fontFamily: font.regular, paddingVertical: 0 },
-  count: { color: colors.subtle, fontSize: 13.5, fontFamily: font.regular, marginHorizontal: GUTTER },
+  searchInput: { flex: 1, color: colors.text, fontSize: 14.5, fontFamily: font.regular, paddingVertical: 0 },
+  count: { color: colors.subtle, fontSize: 12, fontFamily: font.regular, marginHorizontal: GUTTER },
 
   // The same plain list the history uses, separated by rules rather than by
   // cards: two lists of the same kind of thing should not be set differently.
@@ -612,9 +612,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER, paddingVertical: 13,
   },
   captionText: { flex: 1, gap: 2 },
-  name: { color: colors.text, fontSize: 19, fontFamily: font.semibold, letterSpacing: -0.2 },
+  name: { color: colors.text, fontSize: 17, fontFamily: font.semibold, letterSpacing: -0.1 },
   nameOn: { color: colors.accent },
-  detail: { color: colors.muted, fontFamily: font.regular, fontSize: 14.5 },
+  detail: { color: colors.muted, fontFamily: font.regular, fontSize: 13 },
   go: {
     width: 40, height: 40, borderRadius: 20,
     alignItems: "center", justifyContent: "center", backgroundColor: colors.accent,

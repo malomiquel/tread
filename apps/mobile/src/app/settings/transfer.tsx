@@ -271,11 +271,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 40 },
   lede: {
-    color: colors.muted, fontFamily: font.regular, fontSize: 15.5, lineHeight: 22,
+    color: colors.muted, fontFamily: font.regular, fontSize: 14, lineHeight: 20,
     paddingHorizontal: GUTTER, paddingTop: 16,
   },
   note: {
-    color: colors.subtle, fontSize: 13.5, fontFamily: font.regular, lineHeight: 20,
+    color: colors.subtle, fontSize: 12, fontFamily: font.regular, lineHeight: 18,
     paddingHorizontal: GUTTER, paddingTop: 16,
   },
 });

@@ -279,10 +279,10 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 48 },
   stepper: { flexDirection: "row", alignItems: "center", gap: 4 },
   stepValue: {
-    color: colors.text, fontSize: 15.5, fontFamily: font.semibold,
+    color: colors.text, fontSize: 14, fontFamily: font.semibold,
     minWidth: 84, textAlign: "center", fontVariant: ["tabular-nums"],
   },
-  input: { color: colors.text, fontSize: 17, fontFamily: font.semibold, paddingVertical: 13 },
+  input: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold, paddingVertical: 13 },
   result: { flexDirection: "row", gap: 16, paddingHorizontal: 20, marginTop: 24 },
   actions: { marginTop: 28, paddingHorizontal: 16 },
 });

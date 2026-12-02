@@ -616,7 +616,7 @@ const styles = StyleSheet.create({
   under: { width: CARD_WIDTH, minHeight: 22, alignItems: "center", justifyContent: "center" },
   photoButton: { flexDirection: "row", alignItems: "center", gap: 6 },
   underText: {
-    color: literalColors.background.light, fontSize: 14.5, fontFamily: font.medium, textAlign: "center",
+    color: literalColors.background.light, fontSize: 13, fontFamily: font.medium, textAlign: "center",
   },
   pressed: { opacity: 0.6 },
 
@@ -629,11 +629,11 @@ const styles = StyleSheet.create({
   sending: { opacity: 0.75 },
   // On the dark backdrop, which is always dark: the light ink of the page.
   mapFailed: {
-    width: CARD_WIDTH, color: literalColors.background.light, fontSize: 14.5,
+    width: CARD_WIDTH, color: literalColors.background.light, fontSize: 13,
     fontFamily: font.regular, textAlign: "center",
   },
   sendLabel: {
-    color: colors.accentText, fontSize: 14.5, fontFamily: font.semibold,
+    color: colors.accentText, fontSize: 13, fontFamily: font.semibold,
     fontVariant: ["tabular-nums"],
   },
 });

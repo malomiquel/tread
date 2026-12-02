@@ -671,7 +671,7 @@ const styles = StyleSheet.create({
   // phone and the status bar is sitting in it.
   readoutBelowStatusBar: { top: CONTROLS_TOP },
   readoutText: {
-    color: colors.text, fontSize: 14.5, fontFamily: font.semibold,
+    color: colors.text, fontSize: 13, fontFamily: font.semibold,
     fontVariant: ["tabular-nums"],
   },
 });

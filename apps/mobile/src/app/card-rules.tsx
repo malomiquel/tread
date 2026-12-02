@@ -188,14 +188,14 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingTop: 10, paddingBottom: 48 },
   lede: {
-    color: colors.text, fontFamily: font.regular, fontSize: 16.5, lineHeight: 24,
+    color: colors.text, fontFamily: font.regular, fontSize: 15, lineHeight: 21.5,
     paddingHorizontal: 20, marginBottom: 4,
   },
   body: {
-    color: colors.muted, fontFamily: font.regular, fontSize: 15, lineHeight: 22,
+    color: colors.muted, fontFamily: font.regular, fontSize: 13.5, lineHeight: 20,
     paddingHorizontal: 20, marginBottom: 10,
   },
   kind: { gap: 2, marginTop: 4 },
-  kindName: { color: colors.text, fontFamily: font.semibold, fontSize: 16.5, paddingHorizontal: 20 },
+  kindName: { color: colors.text, fontFamily: font.semibold, fontSize: 15, paddingHorizontal: 20 },
   note: { marginTop: 14 },
 });

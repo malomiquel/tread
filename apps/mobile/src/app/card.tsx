@@ -323,20 +323,20 @@ const styles = StyleSheet.create({
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
     paddingHorizontal: 20, paddingTop: 10, paddingBottom: 6,
   },
-  count: { color: colors.subtle, fontSize: 14.5, fontFamily: font.regular, fontVariant: ["tabular-nums"] },
-  close: { color: colors.accent, fontSize: 17, fontFamily: font.semibold },
+  count: { color: colors.subtle, fontSize: 13, fontFamily: font.regular, fontVariant: ["tabular-nums"] },
+  close: { color: colors.accent, fontSize: 15.5, fontFamily: font.semibold },
   content: { paddingTop: 8, paddingBottom: 24 },
-  missing: { color: colors.muted, fontSize: 15.5, fontFamily: font.regular, paddingHorizontal: 20, lineHeight: 22 },
+  missing: { color: colors.muted, fontSize: 14, fontFamily: font.regular, paddingHorizontal: 20, lineHeight: 20 },
 
   flip: { alignItems: "center", gap: 18 },
   face: { backfaceVisibility: "hidden" },
   back: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backfaceVisibility: "hidden" },
 
   lines: { alignSelf: "stretch", paddingHorizontal: 20, gap: 10, minHeight: 120 },
-  hint: { color: colors.subtle, fontSize: 15, fontFamily: font.regular, textAlign: "center" },
+  hint: { color: colors.subtle, fontSize: 13.5, fontFamily: font.regular, textAlign: "center" },
   line: { gap: 1 },
-  lineText: { color: colors.text, fontSize: 18.5, fontFamily: font.semibold, letterSpacing: -0.2 },
-  lineAside: { color: colors.subtle, fontSize: 14, fontFamily: font.regular },
+  lineText: { color: colors.text, fontSize: 16.5, fontFamily: font.semibold, letterSpacing: -0.1 },
+  lineAside: { color: colors.subtle, fontSize: 12.5, fontFamily: font.regular },
 
   actions: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 10 },
 });

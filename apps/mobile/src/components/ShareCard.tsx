@@ -372,10 +372,10 @@ const styles = StyleSheet.create({
   // middle of the photo it is laid on.
   sticker: { position: "absolute", left: GUTTER, bottom: 40, alignItems: "flex-start", gap: 2 },
   stickerHero: {
-    color: INK, fontSize: 44, fontFamily: font.semibold, letterSpacing: -0.8, fontVariant: ["tabular-nums"],
+    color: INK, fontSize: 39.5, fontFamily: font.semibold, letterSpacing: -0.4, fontVariant: ["tabular-nums"],
   },
-  stickerLine: { color: INK, fontSize: 16, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
-  stickerBrand: { color: INK_SOFT, fontSize: 11, fontFamily: font.extrabold, letterSpacing: 2.6, marginTop: 6 },
+  stickerLine: { color: INK, fontSize: 14.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
+  stickerBrand: { color: INK_SOFT, fontSize: 10, fontFamily: font.extrabold, letterSpacing: 2.6, marginTop: 6 },
 
   topVeil: { position: "absolute", top: 0, left: 0, right: 0, height: 104 },
   bottomVeil: { position: "absolute", left: 0, right: 0, bottom: 0, height: BOTTOM_VEIL },
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   // Squared off the way iOS shows it, so it reads as the app rather than as a
   // logo someone drew for the occasion.
   brandMark: { width: 22, height: 22, borderRadius: 5 },
-  brandName: { color: INK, fontSize: 19, fontFamily: font.extrabold, letterSpacing: 3.4 },
+  brandName: { color: INK, fontSize: 14, fontFamily: font.extrabold, letterSpacing: 3.4 },
 
   // Level with the brand across the card, and centred against it rather than
   // against its own box: the mark is 22 points tall and this is not, so the
@@ -397,8 +397,8 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 5,
   },
   weatherValue: {
-    color: INK, fontSize: 16, fontFamily: font.semibold,
-    letterSpacing: -0.2, fontVariant: ["tabular-nums"],
+    color: INK, fontSize: 14.5, fontFamily: font.semibold,
+    letterSpacing: -0.1, fontVariant: ["tabular-nums"],
   },
 
   footer: { position: "absolute", left: GUTTER, right: GUTTER, bottom: 18 },
@@ -425,12 +425,12 @@ const styles = StyleSheet.create({
   // Stated rather than inherited, because the lift above is exactly one of
   // these: a line height left to the font would make the alignment depend on
   // which font happened to load.
-  date: { color: INK_SOFT, fontSize: 14, lineHeight: DATE_LINE, fontFamily: font.regular },
+  date: { color: INK_SOFT, fontSize: 12.5, lineHeight: DATE_LINE, fontFamily: font.regular },
   hero: {
-    color: INK, fontSize: 54, fontFamily: font.semibold,
-    letterSpacing: -0.99, fontVariant: ["tabular-nums"],
+    color: INK, fontSize: 48.5, fontFamily: font.semibold,
+    letterSpacing: -0.5, fontVariant: ["tabular-nums"],
   },
-  heroUnit: { color: INK_SOFT, fontSize: 17, fontFamily: font.bold, letterSpacing: -0.2 },
+  heroUnit: { color: INK_SOFT, fontSize: 12.5, fontFamily: font.semibold, letterSpacing: -0.2 },
 
   // A rule under the hero, the way the app separates its own sections, pulled
   // up into the space the figure leaves below its own baseline. A line at
@@ -447,9 +447,9 @@ const styles = StyleSheet.create({
   stat: { width: "50%", gap: 2 },
   statValueRow: { flexDirection: "row", alignItems: "baseline", gap: 2 },
   statValue: {
-    color: INK, fontSize: 21.5, fontFamily: font.semibold,
-    letterSpacing: -0.4, fontVariant: ["tabular-nums"],
+    color: INK, fontSize: 19.5, fontFamily: font.semibold,
+    letterSpacing: -0.2, fontVariant: ["tabular-nums"],
   },
-  statUnit: { color: INK_FAINT, fontSize: 11, fontFamily: font.semibold },
-  statLabel: { color: INK_FAINT, fontSize: 9.5, fontFamily: font.bold, letterSpacing: 1.2 },
+  statUnit: { color: INK_FAINT, fontSize: 10, fontFamily: font.semibold },
+  statLabel: { color: INK_FAINT, fontSize: 10, fontFamily: font.semibold, letterSpacing: 1.2 },
 });

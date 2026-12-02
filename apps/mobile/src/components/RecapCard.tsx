@@ -294,7 +294,7 @@ const BarsRecap = forwardRef<View, { recap: Recap }>(function BarsRecap({ recap 
       <View style={styles.tallBars}>
         <Bars recap={recap} color="rgba(111, 168, 255, 0.45)" peakColor={GLOW} height={250} labels labelColor={SOFT} />
       </View>
-      <Text style={[styles.distance, { fontSize: 56, lineHeight: 60 }]}>
+      <Text style={[styles.distance, { fontSize: 41.5, lineHeight: 44.5 }]}>
         {formatDistance(recap.distanceM)}
         <Text style={[styles.unit, { color: GLOW }]}> {distanceUnit()}</Text>
       </Text>
@@ -313,7 +313,7 @@ const ClearRecap = forwardRef<View, { recap: Recap; blue: boolean }>(function Cl
     <View ref={ref} collapsable={false} style={[styles.card, styles.clearCard]}>
       <View style={styles.clearBlock}>
         <Text style={[styles.period, shade, { color: soft, marginTop: 0 }]}>{periodTitle(recap)}</Text>
-        <Text style={[styles.distance, shade, { color: ink, fontSize: 58, lineHeight: 62 }]}>
+        <Text style={[styles.distance, shade, { color: ink, fontSize: 43, lineHeight: 46 }]}>
           {formatDistance(recap.distanceM)}
           <Text style={[styles.unit, { color: soft }]}> {distanceUnit()}</Text>
         </Text>
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   night: { backgroundColor: NIGHT },
   clearCard: { backgroundColor: "transparent" },
   barLabels: { flexDirection: "row", gap: 5 },
-  barLabel: { flex: 1, textAlign: "center", fontSize: 11, fontFamily: font.semibold },
+  barLabel: { flex: 1, textAlign: "center", fontSize: 10, fontFamily: font.semibold },
   shade: { textShadowColor: "rgba(0, 0, 0, 0.45)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
   glow: { textShadowColor: "rgba(255, 255, 255, 0.6)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } },
   changeFree: { borderTopColor: "rgba(255, 255, 255, 0.16)" },
@@ -341,31 +341,31 @@ const styles = StyleSheet.create({
   cardStage: { flex: 1, alignItems: "center", justifyContent: "center" },
   cardInner: { flex: 1, padding: 14, gap: 4 },
   cardTop: { flexDirection: "row", justifyContent: "space-between" },
-  cardKicker: { fontSize: 11, fontFamily: font.semibold, letterSpacing: 1.5, textTransform: "uppercase" },
-  cardDistance: { fontSize: 48, lineHeight: 52, fontFamily: font.bold, letterSpacing: -1.4, marginTop: 14, fontVariant: ["tabular-nums"] },
-  cardUnit: { fontSize: 18, fontFamily: font.semibold, letterSpacing: 0 },
-  cardSub: { fontSize: 13, fontFamily: font.medium },
+  cardKicker: { fontSize: 10, fontFamily: font.semibold, letterSpacing: 1.5, textTransform: "uppercase" },
+  cardDistance: { fontSize: 35.5, lineHeight: 38.5, fontFamily: font.bold, letterSpacing: -0.7, marginTop: 14, fontVariant: ["tabular-nums"] },
+  cardUnit: { fontSize: 16, fontFamily: font.semibold, letterSpacing: 0 },
+  cardSub: { fontSize: 11.5, fontFamily: font.medium },
   cardBars: { marginTop: "auto", marginBottom: 10 },
   cardStats: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, marginBottom: 8 },
   cardStat: { flex: 1, alignItems: "center", paddingHorizontal: 2 },
-  cardStatValue: { fontSize: 17, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
-  cardStatLabel: { fontSize: 11, fontFamily: font.semibold, letterSpacing: 0.8, textTransform: "uppercase" },
+  cardStatValue: { fontSize: 15.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
+  cardStatLabel: { fontSize: 10, fontFamily: font.semibold, letterSpacing: 0.8, textTransform: "uppercase" },
 
   posterPeriod: {
-    color: BLUE_INK, fontSize: 14, fontFamily: font.bold, letterSpacing: 2, textTransform: "uppercase", marginTop: 40,
+    color: BLUE_INK, fontSize: 10.5, fontFamily: font.semibold, letterSpacing: 2, textTransform: "uppercase", marginTop: 40,
   },
   posterDistance: {
-    color: PAPER_INK, fontSize: 130, lineHeight: 132, fontFamily: font.extrabold, letterSpacing: -5,
+    color: PAPER_INK, fontSize: 96, lineHeight: 97.5, fontFamily: font.extrabold, letterSpacing: -1.9,
     fontVariant: ["tabular-nums"], marginTop: 4,
   },
-  posterUnit: { color: PAPER_INK, fontSize: 30, fontFamily: font.bold, marginTop: -10 },
+  posterUnit: { color: PAPER_INK, fontSize: 22, fontFamily: font.bold, marginTop: -10 },
   posterRows: { marginTop: 22 },
   posterRow: {
     flexDirection: "row", justifyContent: "space-between", paddingVertical: 7,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: PAPER_RULE,
   },
-  posterLabel: { color: PAPER_SOFT, fontSize: 13, fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase" },
-  posterValue: { color: PAPER_INK, fontSize: 16, fontFamily: font.bold, fontVariant: ["tabular-nums"] },
+  posterLabel: { color: PAPER_SOFT, fontSize: 11.5, fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase" },
+  posterValue: { color: PAPER_INK, fontSize: 12, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
   posterBars: { marginTop: "auto" },
 
   tallBars: { marginTop: 24, marginBottom: 20 },
@@ -377,30 +377,30 @@ const styles = StyleSheet.create({
   },
   brand: { flexDirection: "row", alignItems: "center", gap: 7 },
   brandMark: { width: 22, height: 22, borderRadius: 5 },
-  brandName: { color: INK, fontSize: 19, fontFamily: font.extrabold, letterSpacing: 3.4 },
+  brandName: { color: INK, fontSize: 14, fontFamily: font.extrabold, letterSpacing: 3.4 },
   period: {
-    color: SOFT, fontSize: 13, fontFamily: font.semibold, letterSpacing: 1.3,
+    color: SOFT, fontSize: 11.5, fontFamily: font.semibold, letterSpacing: 1.3,
     textTransform: "uppercase", marginTop: 44,
   },
   distance: {
-    color: INK, fontSize: 64, fontFamily: font.bold, letterSpacing: -1.6,
-    lineHeight: 70, fontVariant: ["tabular-nums"],
+    color: INK, fontSize: 47.5, fontFamily: font.bold, letterSpacing: -1,
+    lineHeight: 52, fontVariant: ["tabular-nums"],
   },
-  unit: { fontSize: 24, fontFamily: font.semibold, letterSpacing: 0 },
-  sub: { color: SOFT, fontSize: 15, fontFamily: font.medium },
+  unit: { fontSize: 21.5, fontFamily: font.semibold, letterSpacing: 0 },
+  sub: { color: SOFT, fontSize: 13.5, fontFamily: font.medium },
   bars: { flexDirection: "row", alignItems: "flex-end", gap: 5, height: 96, marginTop: 30 },
   barSlot: { flex: 1, height: "100%", justifyContent: "flex-end" },
   bar: { width: "100%", borderRadius: 4, backgroundColor: INK },
   figures: { flexDirection: "row", flexWrap: "wrap", rowGap: 14, marginTop: 30 },
   figure: { width: "50%", gap: 1 },
   figureLabel: {
-    color: SOFT, fontSize: 11, fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase",
+    color: SOFT, fontSize: 10, fontFamily: font.semibold, letterSpacing: 1.2, textTransform: "uppercase",
   },
-  figureValue: { color: INK, fontSize: 24, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
-  figureUnit: { fontSize: 13, fontFamily: font.medium },
+  figureValue: { color: INK, fontSize: 21.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
+  figureUnit: { fontSize: 11.5, fontFamily: font.medium },
   change: {
     position: "absolute", left: GUTTER, right: GUTTER, bottom: 20,
-    color: INK, fontSize: 14, fontFamily: font.semibold,
+    color: INK, fontSize: 12.5, fontFamily: font.semibold,
     paddingTop: 10, borderTopWidth: 1, borderTopColor: TRACK,
   },
 });

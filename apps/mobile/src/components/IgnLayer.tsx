@@ -110,6 +110,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8,
     backgroundColor: colors.background, ...floatingShadow,
   },
-  text: { color: colors.muted, fontSize: 12, fontFamily: font.medium },
-  notice: { color: colors.text, fontSize: 13 },
+  text: { color: colors.muted, fontSize: 11, fontFamily: font.medium },
+  notice: { color: colors.text, fontSize: 12.5, fontFamily: font.medium },
 });

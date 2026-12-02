@@ -4,6 +4,8 @@ import {
   BarlowCondensed_400Regular, BarlowCondensed_500Medium, BarlowCondensed_600SemiBold,
   BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold, useFonts,
 } from "@expo-google-fonts/barlow-condensed";
+import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } from "@expo-google-fonts/onest";
+import { Unbounded_500Medium, Unbounded_600SemiBold, Unbounded_700Bold } from "@expo-google-fonts/unbounded";
 import Constants from "expo-constants";
 import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -22,7 +24,7 @@ import { refreshReminders } from "@/lib/planReminders";
 import { configureServices } from "@tread/core/services";
 import { loadCustomSessions } from "@/lib/sessionLibrary";
 import { loadSettings, useSettings } from "@/lib/settings";
-import { colors, literalColors } from "@/lib/theme";
+import { colors, font, literalColors } from "@/lib/theme";
 
 const layoutStrings = defineStrings({
   fr: {
@@ -119,6 +121,14 @@ export default function RootLayout() {
   // Nothing is drawn before the faces are in: text rendered in the system
   // font and then reflowed a frame later is a visible stutter on every launch.
   const [fontsReady] = useFonts({
+    Onest_400Regular,
+    Onest_500Medium,
+    Onest_600SemiBold,
+    Onest_700Bold,
+    Unbounded_500Medium,
+    Unbounded_600SemiBold,
+    Unbounded_700Bold,
+    // Still read by the Android home-screen widget, which draws outside React.
     BarlowCondensed_400Regular,
     BarlowCondensed_500Medium,
     BarlowCondensed_600SemiBold,
@@ -250,6 +260,10 @@ export default function RootLayout() {
           // dynamic one, which React Native does resolve properly.
           headerStyle: { backgroundColor: literalColors.background[scheme] },
           headerTintColor: literalColors.text[scheme],
+          // The bar is native and would set its title and back button in the
+          // system face; it is given the app's own, like every other word.
+          headerTitleStyle: { fontFamily: font.bold, fontSize: 16 },
+          headerBackTitleStyle: { fontFamily: font.medium },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.background },
         }}
@@ -379,7 +393,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     padding: 24,
   },
-  errorTitle: { color: colors.text, fontSize: 20, fontWeight: "700", textAlign: "center", marginBottom: 8 },
-  errorText: { color: colors.muted, fontSize: 15, textAlign: "center", marginBottom: 16 },
-  error: { color: colors.subtle, fontSize: 12, textAlign: "center" },
+  errorTitle: { color: colors.text, fontSize: 18, fontFamily: font.bold, textAlign: "center", marginBottom: 8 },
+  errorText: { color: colors.muted, fontSize: 14, fontFamily: font.regular, textAlign: "center", marginBottom: 16 },
+  error: { color: colors.subtle, fontSize: 12, fontFamily: font.regular, textAlign: "center" },
 });

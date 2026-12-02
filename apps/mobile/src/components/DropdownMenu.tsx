@@ -139,6 +139,6 @@ const styles = StyleSheet.create({
   // The destructive row stands a little apart from the others.
   destructiveRule: { borderTopWidth: 6, borderTopColor: colors.sunken },
   rowPressed: { backgroundColor: colors.sunken },
-  label: { color: colors.text, fontSize: 16.5, fontFamily: font.medium },
+  label: { color: colors.text, fontSize: 15, fontFamily: font.medium },
   destructive: { color: colors.danger, fontFamily: font.semibold },
 });

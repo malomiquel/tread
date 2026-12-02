@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingTop: 4, paddingBottom: 40 },
   lede: {
-    color: colors.muted, fontSize: 15, fontFamily: font.regular, lineHeight: 20,
+    color: colors.muted, fontSize: 13.5, fontFamily: font.regular, lineHeight: 18,
     paddingHorizontal: 20, paddingBottom: 12,
   },
 });

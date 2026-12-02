@@ -41,12 +41,12 @@ export function Segmented<T extends string>({ options, value, onChange, compact 
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: "row", padding: 3, borderRadius: 10, backgroundColor: colors.sunken },
-  segment: { flex: 1, alignItems: "center", paddingVertical: 7, borderRadius: 8 },
+  track: { flexDirection: "row", padding: 3, borderRadius: 20, backgroundColor: colors.sunken },
+  segment: { flex: 1, alignItems: "center", paddingVertical: 7, borderRadius: 17 },
   // 36 high in all, like a chip: 3 + 30 + 3.
-  trackCompact: { borderRadius: 8 },
-  segmentCompact: { flex: 0, height: 30, paddingVertical: 0, paddingHorizontal: 12, justifyContent: "center", borderRadius: 6 },
+  trackCompact: { borderRadius: 18 },
+  segmentCompact: { flex: 0, height: 30, paddingVertical: 0, paddingHorizontal: 12, justifyContent: "center", borderRadius: 15 },
   segmentOn: { backgroundColor: colors.background },
-  label: { color: colors.muted, fontSize: 14.5, fontFamily: font.medium },
+  label: { color: colors.muted, fontSize: 13, fontFamily: font.medium },
   labelOn: { color: colors.text, fontFamily: font.semibold },
 });

@@ -1355,10 +1355,10 @@ const styles = StyleSheet.create({
   },
   cardPromptText: { flex: 1, gap: 2 },
   cardPromptLabel: {
-    color: colors.onStage, opacity: 0.75, fontSize: 11.5, fontFamily: font.semibold,
+    color: colors.onStage, opacity: 0.75, fontSize: 10.5, fontFamily: font.semibold,
     letterSpacing: 1.3, textTransform: "uppercase",
   },
-  cardPromptTitle: { color: colors.onStage, fontSize: 21, fontFamily: font.bold, letterSpacing: -0.3 },
+  cardPromptTitle: { color: colors.onStage, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3 },
   // A card back in miniature, its frame against the stage.
   cardPromptBack: {
     width: 46, height: 64, borderRadius: 8, overflow: "hidden", borderWidth: 1, borderColor: colors.glassRule,
@@ -1379,21 +1379,21 @@ const styles = StyleSheet.create({
   },
   shareOff: { opacity: 0.35 },
   sharePressed: { backgroundColor: colors.sunken },
-  name: { color: colors.text, fontSize: 27, fontFamily: font.bold, letterSpacing: -0.6 },
-  date: { color: colors.subtle, fontSize: 15, fontFamily: font.regular },
-  onRoute: { color: colors.accent, fontSize: 14.5, fontFamily: font.semibold },
+  name: { color: colors.text, fontSize: 20, fontFamily: font.bold, letterSpacing: -0.4 },
+  date: { color: colors.subtle, fontSize: 13.5, fontFamily: font.regular },
+  onRoute: { color: colors.accent, fontSize: 13, fontFamily: font.semibold },
 
   // Set apart from the export and delete pair below it: closing a run and
   // disposing of one are not the same kind of act, and a button stacked
   // against those two reads as a third member of the group.
-  headerDone: { color: colors.accent, fontSize: 17, fontFamily: font.semibold },
+  headerDone: { color: colors.accent, fontSize: 15.5, fontFamily: font.semibold },
   validate: {
     paddingHorizontal: GUTTER, paddingTop: 20, paddingBottom: 22, gap: 7,
     marginBottom: 16,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline,
   },
   feelHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  feelEdit: { color: colors.accent, fontSize: 13, fontFamily: font.semibold },
+  feelEdit: { color: colors.accent, fontSize: 11.5, fontFamily: font.semibold },
   feelRow: { flexDirection: "row", gap: 8, paddingTop: 2 },
   feelLocked: { borderColor: "transparent", opacity: 0.45 },
   feel: {
@@ -1401,9 +1401,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline,
   },
   feelOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  feelLabel: { color: colors.muted, fontSize: 15.5, fontFamily: font.semibold },
+  feelLabel: { color: colors.muted, fontSize: 14, fontFamily: font.semibold },
   feelLabelOn: { color: colors.accentText },
-  feelName: { color: colors.subtle, fontSize: 12.5, fontFamily: font.regular, paddingTop: 6 },
+  feelName: { color: colors.subtle, fontSize: 11, fontFamily: font.regular, paddingTop: 6 },
 
 
   section: {
@@ -1411,7 +1411,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline,
   },
   sectionTitle: {
-    color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 10.5, fontFamily: font.semibold,
     letterSpacing: 1.3, textTransform: "uppercase",
   },
   row: { flexDirection: "row", gap: 16 },
@@ -1420,17 +1420,17 @@ const styles = StyleSheet.create({
   // Stated rather than shared: the five names have to line their bars up with
   // one another, and a column that sizes itself to its text would step in and
   // out down the list.
-  zoneName: { width: 108, color: colors.muted, fontSize: 14, fontFamily: font.medium },
+  zoneName: { width: 108, color: colors.muted, fontSize: 12.5, fontFamily: font.medium },
   zoneTrack: { flex: 1, height: 7, borderRadius: 3.5, backgroundColor: colors.sunken },
   zoneFill: { height: 7, borderRadius: 3.5, backgroundColor: colors.accent },
   zoneTime: {
-    width: 52, textAlign: "right", color: colors.text, fontSize: 14,
+    width: 52, textAlign: "right", color: colors.text, fontSize: 12.5,
     fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
-  zoneNote: { color: colors.subtle, fontSize: 13, fontFamily: font.regular, lineHeight: 19 },
+  zoneNote: { color: colors.subtle, fontSize: 11.5, fontFamily: font.regular, lineHeight: 17 },
 
   sky: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: -2 },
-  skyText: { color: colors.muted, fontFamily: font.medium, fontSize: 15.5 },
+  skyText: { color: colors.muted, fontFamily: font.medium, fontSize: 14 },
 
   map: { height: 260, borderRadius: 0, marginTop: 4 },
   fullMap: { flex: 1, backgroundColor: colors.background },
@@ -1440,23 +1440,23 @@ const styles = StyleSheet.create({
   // The number anchors the row: mid-list, a repetition is found by its rank
   // before it is found by its name.
   blockRank: {
-    color: colors.subtle, width: 19, fontSize: 12.5,
+    color: colors.subtle, width: 19, fontSize: 11,
     fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
   blockText: { flex: 1, gap: 1 },
-  blockName: { color: colors.text, fontSize: 14, fontFamily: font.semibold },
-  blockDone: { color: colors.muted, fontSize: 12, fontVariant: ["tabular-nums"] },
+  blockName: { color: colors.text, fontSize: 12.5, fontFamily: font.semibold },
+  blockDone: { color: colors.muted, fontSize: 12, fontFamily: font.regular, fontVariant: ["tabular-nums"] },
   vma: {
     flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10,
     padding: 14, borderRadius: 14, backgroundColor: colors.accentSoft,
   },
   vmaText: { flex: 1, gap: 2 },
-  vmaLabel: { color: colors.accent, fontSize: 16.5, fontFamily: font.semibold },
-  vmaDetail: { color: colors.muted, fontSize: 13.5, fontFamily: font.regular },
-  vmaValue: { color: colors.accent, fontSize: 26, fontFamily: font.bold, fontVariant: ["tabular-nums"] },
-  vmaUnit: { fontSize: 15, fontFamily: font.semibold },
+  vmaLabel: { color: colors.accent, fontSize: 15, fontFamily: font.semibold },
+  vmaDetail: { color: colors.muted, fontSize: 12, fontFamily: font.regular },
+  vmaValue: { color: colors.accent, fontSize: 19, fontFamily: font.bold, fontVariant: ["tabular-nums"] },
+  vmaUnit: { fontSize: 13.5, fontFamily: font.semibold },
   blockPace: {
-    color: colors.text, fontSize: 14, fontFamily: font.semibold,
+    color: colors.text, fontSize: 12.5, fontFamily: font.semibold,
     fontVariant: ["tabular-nums"],
   },
   // Only the efforts are tinted. Warm-ups and recoveries are there to be run,
@@ -1465,30 +1465,30 @@ const styles = StyleSheet.create({
 
   split: { flexDirection: "row", alignItems: "center", gap: 12 },
   effort: { flexDirection: "row", alignItems: "center", gap: 10 },
-  effortName: { flex: 1, color: colors.text, fontSize: 16, fontFamily: font.medium },
+  effortName: { flex: 1, color: colors.text, fontSize: 14.5, fontFamily: font.medium },
   effortTime: {
-    color: colors.text, fontSize: 17, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
+    color: colors.text, fontSize: 15.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
   recordChip: {
     paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.accentSoft,
   },
-  recordChipText: { color: colors.accent, fontSize: 12.5, fontFamily: font.semibold },
-  splitKm: { color: colors.muted, width: 52, fontFamily: font.regular, fontSize: 14, fontVariant: ["tabular-nums"] },
+  recordChipText: { color: colors.accent, fontSize: 11, fontFamily: font.semibold },
+  splitKm: { color: colors.muted, width: 52, fontFamily: font.regular, fontSize: 12.5, fontVariant: ["tabular-nums"] },
   barTrack: { flex: 1, height: 6, backgroundColor: colors.sunken, overflow: "hidden" },
   bar: { height: "100%", backgroundColor: colors.accentSoft },
   barBest: { backgroundColor: colors.accent },
   splitPace: {
     color: colors.text, width: 52, textAlign: "right",
-    fontSize: 15.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
+    fontSize: 14, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
   // "27,4 km/h" is wider than "4:35".
   splitSpeed: { width: 84 },
   best: { color: colors.accent },
 
   footnotes: { alignItems: "center", gap: 4, paddingVertical: 13 },
-  muted: { color: colors.subtle, fontFamily: font.regular, fontSize: 13.5, textAlign: "center" },
+  muted: { color: colors.subtle, fontFamily: font.regular, fontSize: 12, textAlign: "center" },
   synced: { flexDirection: "row", alignItems: "center", gap: 5 },
-  syncedText: { color: colors.accent, fontSize: 13.5, fontFamily: font.medium },
+  syncedText: { color: colors.accent, fontSize: 12, fontFamily: font.medium },
 
   backdrop: {
     flex: 1, backgroundColor: colors.scrim,
@@ -1498,11 +1498,11 @@ const styles = StyleSheet.create({
     width: "100%", backgroundColor: colors.background, borderRadius: 10, padding: 20, gap: 14,
     ...floatingShadow,
   },
-  dialogTitle: { color: colors.text, fontSize: 19, fontFamily: font.bold },
-  dialogHint: { color: colors.muted, fontSize: 14.5, fontFamily: font.regular, lineHeight: 19, marginTop: -4 },
+  dialogTitle: { color: colors.text, fontSize: 14, fontFamily: font.bold },
+  dialogHint: { color: colors.muted, fontSize: 13, fontFamily: font.regular, lineHeight: 17, marginTop: -4 },
   input: {
     backgroundColor: colors.background, borderRadius: 6, paddingHorizontal: 13, paddingVertical: 11,
-    fontFamily: font.regular, fontSize: 17, color: colors.text, borderWidth: 1, borderColor: colors.hairline,
+    fontFamily: font.regular, fontSize: 15.5, color: colors.text, borderWidth: 1, borderColor: colors.hairline,
   },
   dialogActions: { flexDirection: "row", gap: 10 },
 });

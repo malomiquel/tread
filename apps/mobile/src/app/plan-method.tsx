@@ -257,8 +257,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: GUTTER, paddingTop: 14, paddingBottom: 44 },
   lede: {
-    color: colors.text, fontFamily: font.regular, fontSize: 16.5,
-    lineHeight: 24, marginBottom: 6,
+    color: colors.text, fontFamily: font.regular, fontSize: 15,
+    lineHeight: 21.5, marginBottom: 6,
   },
 
   section: {
@@ -266,17 +266,17 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline,
   },
   title: {
-    color: colors.subtle, fontSize: 13, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase",
   },
   paragraph: {
-    color: colors.muted, fontFamily: font.regular, fontSize: 15.5, lineHeight: 23,
+    color: colors.muted, fontFamily: font.regular, fontSize: 14, lineHeight: 20.5,
   },
 
   level: { gap: 4, marginTop: 6 },
   tag: {
     alignSelf: "flex-start", overflow: "hidden",
-    fontSize: 12, fontFamily: font.semibold, letterSpacing: 0.6,
+    fontSize: 11, fontFamily: font.semibold, letterSpacing: 0.6,
     paddingHorizontal: 9, paddingVertical: 3, borderRadius: 5,
   },
   // Three weights of certainty, told apart at a glance rather than by reading.
@@ -288,6 +288,6 @@ const styles = StyleSheet.create({
     marginTop: 28, padding: 16, borderRadius: 12, gap: 8,
     backgroundColor: colors.sunken,
   },
-  cautionTitle: { color: colors.text, fontSize: 16.5, fontFamily: font.semibold },
-  cautionBody: { color: colors.muted, fontFamily: font.regular, fontSize: 15, lineHeight: 22 },
+  cautionTitle: { color: colors.text, fontSize: 15, fontFamily: font.semibold },
+  cautionBody: { color: colors.muted, fontFamily: font.regular, fontSize: 13.5, lineHeight: 20 },
 });

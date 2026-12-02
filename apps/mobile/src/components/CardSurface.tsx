@@ -166,10 +166,10 @@ const styles = StyleSheet.create({
   contours: { position: "absolute", top: -12, left: -12, right: -12, bottom: -12 },
   foil: { position: "absolute", top: "-20%", bottom: "-20%", left: "-100%", width: "300%" },
   back: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6 },
-  backBrand: { color: BACK_INK.brand, fontSize: 44, fontFamily: font.extrabold, letterSpacing: 6 },
+  backBrand: { color: BACK_INK.brand, fontSize: 32.5, fontFamily: font.extrabold, letterSpacing: 6 },
   backBrandSmall: { fontSize: 11, letterSpacing: 1.5 },
   backNumber: {
-    color: BACK_INK.number, fontSize: 13, fontFamily: font.semibold, letterSpacing: 1.3,
+    color: BACK_INK.number, fontSize: 11.5, fontFamily: font.semibold, letterSpacing: 1.3,
     textTransform: "uppercase", fontVariant: ["tabular-nums"],
   },
 });

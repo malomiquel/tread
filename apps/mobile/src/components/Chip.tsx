@@ -58,11 +58,11 @@ const styles = StyleSheet.create({
   row: { gap: 8, paddingHorizontal: GUTTER },
   chip: {
     flexDirection: "row", alignItems: "center", gap: 5,
-    paddingHorizontal: 12, height: 36, borderRadius: 8,
+    paddingHorizontal: 14, height: 36, borderRadius: 18,
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline,
   },
   chipOn: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
   pressed: { backgroundColor: colors.sunken },
-  text: { color: colors.muted, fontSize: 14.5, fontFamily: font.medium },
+  text: { color: colors.muted, fontSize: 13, fontFamily: font.medium },
   textOn: { color: colors.accent, fontFamily: font.semibold },
 });

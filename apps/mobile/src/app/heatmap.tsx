@@ -105,10 +105,10 @@ export default function HeatmapScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: colors.background },
-  empty: { color: colors.muted, fontSize: 15, fontFamily: font.regular, textAlign: "center" },
+  empty: { color: colors.muted, fontSize: 13.5, fontFamily: font.regular, textAlign: "center" },
   bar: {
     position: "absolute", left: 16, right: 16, gap: 8, padding: 10, borderRadius: 16,
     backgroundColor: colors.background, ...floatingShadow,
   },
-  count: { color: colors.subtle, fontSize: 13.5, fontFamily: font.medium, textAlign: "center" },
+  count: { color: colors.subtle, fontSize: 12, fontFamily: font.medium, textAlign: "center" },
 });

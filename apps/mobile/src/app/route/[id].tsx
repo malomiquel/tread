@@ -846,7 +846,7 @@ export default function RouteBuilder() {
 
 const styles = StyleSheet.create({
   gone: { padding: 20, gap: 16 },
-  goneText: { color: colors.muted, fontSize: 15.5, fontFamily: font.regular, textAlign: "center" },
+  goneText: { color: colors.muted, fontSize: 14, fontFamily: font.regular, textAlign: "center" },
   screen: { flex: 1, backgroundColor: colors.background },
   // Above the save button, which covers the platform map's own logo.
   credit: { bottom: 84 },
@@ -859,13 +859,13 @@ const styles = StyleSheet.create({
   },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 5, marginBottom: 1 },
   name: {
-    color: colors.text, fontSize: 15, fontFamily: font.semibold,
-    letterSpacing: -0.1, maxWidth: 190,
+    color: colors.text, fontSize: 13.5, fontFamily: font.semibold,
+    letterSpacing: 0, maxWidth: 190,
   },
   nameEmpty: { color: colors.subtle, fontFamily: font.regular },
   distance: {
-    color: colors.text, fontSize: 26, fontFamily: font.bold,
-    letterSpacing: -0.6, fontVariant: ["tabular-nums"],
+    color: colors.text, fontSize: 19, fontFamily: font.bold,
+    letterSpacing: -0.4, fontVariant: ["tabular-nums"],
   },
 
   sheetBackdrop: {
@@ -877,19 +877,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   sheetTitle: {
-    color: colors.subtle, fontSize: 11, fontFamily: font.semibold,
+    color: colors.subtle, fontSize: 10, fontFamily: font.semibold,
     letterSpacing: 1.4, textTransform: "uppercase",
   },
   namingField: {
-    color: colors.text, fontSize: 19, fontFamily: font.semibold,
+    color: colors.text, fontSize: 17, fontFamily: font.semibold,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline,
     paddingVertical: 8,
   },
-  namingHint: { color: colors.subtle, fontSize: 13, fontFamily: font.regular },
-  help: { color: colors.muted, fontSize: 15, fontFamily: font.regular, lineHeight: 22 },
+  namingHint: { color: colors.subtle, fontSize: 11.5, fontFamily: font.regular },
+  help: { color: colors.muted, fontSize: 13.5, fontFamily: font.regular, lineHeight: 20 },
 
-  unit: { color: colors.subtle, fontSize: 13, fontFamily: font.semibold, letterSpacing: 0 },
-  hint: { color: colors.muted, fontSize: 13, fontFamily: font.regular, marginTop: 1 },
+  unit: { color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold, letterSpacing: 0 },
+  hint: { color: colors.muted, fontSize: 11.5, fontFamily: font.regular, marginTop: 1 },
 
   tools: { position: "absolute", top: 12, right: 12, gap: 10 },
   tool: {
@@ -907,7 +907,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent, ...floatingShadow,
   },
   keepOff: { opacity: 0.4 },
-  keepLabel: { color: colors.accentText, fontSize: 17, fontFamily: font.semibold },
+  keepLabel: { color: colors.accentText, fontSize: 15.5, fontFamily: font.semibold },
 
   // A ring for every tap, filled for the one the route starts from: on a loop
   // the start and the end sit on top of one another, and which is which is

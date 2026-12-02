@@ -571,8 +571,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 14,
   },
   headText: { flex: 1 },
-  title: { color: colors.text, fontSize: 38, fontFamily: font.bold, letterSpacing: -1.2, lineHeight: 42 },
-  subtitle: { color: colors.subtle, fontFamily: font.regular, fontSize: 15, marginTop: 3 },
+  title: { color: colors.text, fontSize: 28, fontFamily: font.bold, letterSpacing: -0.6, lineHeight: 31 },
+  subtitle: { color: colors.subtle, fontFamily: font.regular, fontSize: 13.5, marginTop: 3 },
 
   goal: { gap: 4, marginTop: 8 },
   collectionPanel: { marginTop: 12 },
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
   // still yours to change, not every bar.
   bar: { width: "100%", borderRadius: 5, backgroundColor: colors.hairline },
   barCurrent: { backgroundColor: colors.accent },
-  weekLabel: { color: colors.subtle, fontFamily: font.regular, fontSize: 13, fontVariant: ["tabular-nums"] },
+  weekLabel: { color: colors.subtle, fontFamily: font.regular, fontSize: 11.5, fontVariant: ["tabular-nums"] },
   weekLabelCurrent: { color: colors.accent, fontFamily: font.semibold },
 
   figures: { paddingHorizontal: PANEL_PADDING - 8, paddingVertical: 10 },
@@ -598,14 +598,14 @@ const styles = StyleSheet.create({
   totals: { flexDirection: "row", flexWrap: "wrap", columnGap: 20, paddingHorizontal: PANEL_PADDING + 8, paddingVertical: 8 },
   total: { flexBasis: "40%", flexGrow: 1, gap: 1, paddingVertical: 4 },
   totalValue: {
-    color: colors.text, fontSize: 22, fontFamily: font.semibold,
-    letterSpacing: -0.4, fontVariant: ["tabular-nums"],
+    color: colors.text, fontSize: 20, fontFamily: font.semibold,
+    letterSpacing: -0.2, fontVariant: ["tabular-nums"],
   },
-  totalUnit: { color: colors.subtle, fontSize: 15, fontFamily: font.semibold, letterSpacing: 0 },
+  totalUnit: { color: colors.subtle, fontSize: 13.5, fontFamily: font.semibold, letterSpacing: 0 },
   totalLabel: {
-    color: colors.subtle, fontSize: 11.5, fontFamily: font.semibold, letterSpacing: 1.3,
+    color: colors.subtle, fontSize: 10.5, fontFamily: font.semibold, letterSpacing: 1.3,
     textTransform: "uppercase",
   },
   totalChange: { color: colors.accent, fontFamily: font.semibold },
-  totalCompare: { color: colors.subtle, fontSize: 13, fontFamily: font.regular },
+  totalCompare: { color: colors.subtle, fontSize: 11.5, fontFamily: font.regular },
 });

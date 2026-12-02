@@ -1317,7 +1317,7 @@ const styles = StyleSheet.create({
   },
   toggleDot: { position: "absolute", top: 5, right: 5, width: 6, height: 6, borderRadius: 3 },
   toggleName: {
-    fontSize: 11, fontFamily: font.semibold, letterSpacing: 0.2,
+    fontSize: 10, fontFamily: font.semibold, letterSpacing: 0.2,
     maxWidth: CONTROL_SIZE - 4, textAlign: "center",
   },
 
@@ -1336,9 +1336,9 @@ const styles = StyleSheet.create({
   stateLine: { flex: 1, minWidth: 0 },
   liveWeather: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   liveWeatherText: {
-    color: colors.muted, fontSize: 14.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
+    color: colors.muted, fontSize: 13, fontFamily: font.semibold, fontVariant: ["tabular-nums"],
   },
-  state: { color: colors.muted, fontSize: 14.5, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
+  state: { color: colors.muted, fontSize: 13, fontFamily: font.medium, fontVariant: ["tabular-nums"] },
   stateWeak: { color: colors.warning },
   // A session line is instruction rather than commentary, so it is given
   // the accent and the app's heavier face.
@@ -1361,7 +1361,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5, borderColor: colors.subtle,
   },
   pillDanger: { borderColor: colors.danger },
-  pillText: { fontSize: 18, fontFamily: font.semibold, letterSpacing: 0.3 },
+  pillText: { fontSize: 16, fontFamily: font.semibold, letterSpacing: 0.3 },
   controlLayer: {
     position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
@@ -1388,7 +1388,7 @@ const styles = StyleSheet.create({
   play: { marginLeft: 2 },
 
   weather: { flexDirection: "row", alignItems: "center", gap: 6 },
-  weatherText: { color: colors.muted, fontSize: 14.5, fontFamily: font.medium, flexShrink: 1 },
+  weatherText: { color: colors.muted, fontSize: 13, fontFamily: font.medium, flexShrink: 1 },
 
-  error: { color: colors.danger, fontSize: 15 },
+  error: { color: colors.danger, fontSize: 14, fontFamily: font.medium },
 });

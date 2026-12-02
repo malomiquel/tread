@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 40 },
   build: {
-    color: colors.subtle, fontSize: 12, fontFamily: font.regular,
+    color: colors.subtle, fontSize: 11, fontFamily: font.regular,
     textAlign: "center", paddingTop: 22, fontVariant: ["tabular-nums"],
   },
 });

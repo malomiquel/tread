@@ -119,11 +119,11 @@ function Tile({ node, small = false }: { node: CampaignNode; small?: boolean }) 
 
 const styles = StyleSheet.create({
   lede: {
-    color: colors.muted, fontSize: 15, fontFamily: font.regular, lineHeight: 20,
+    color: colors.muted, fontSize: 13.5, fontFamily: font.regular, lineHeight: 18,
     paddingHorizontal: 20, paddingTop: 16, minHeight: 40,
   },
   caption: {
-    color: colors.subtle, fontSize: 13.5, fontFamily: font.regular,
+    color: colors.subtle, fontSize: 12, fontFamily: font.regular,
     paddingHorizontal: 20, marginTop: -4, marginBottom: 10,
   },
   path: {
@@ -155,8 +155,8 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: colors.hairline },
   rowBody: { flex: 1, gap: 1 },
-  rowName: { color: colors.text, fontSize: 16.5, fontFamily: font.semibold },
-  rowDetail: { color: colors.subtle, fontSize: 13, fontFamily: font.regular },
-  state: { color: colors.subtle, fontSize: 13.5, fontFamily: font.medium },
+  rowName: { color: colors.text, fontSize: 15, fontFamily: font.semibold },
+  rowDetail: { color: colors.subtle, fontSize: 11.5, fontFamily: font.regular },
+  state: { color: colors.subtle, fontSize: 12, fontFamily: font.medium },
   stateOn: { color: colors.accent, fontFamily: font.semibold },
 });

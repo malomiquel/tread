@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER, paddingTop: 18,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline,
   },
-  label: { color: colors.muted, fontSize: 15, fontFamily: font.semibold },
+  label: { color: colors.muted, fontSize: 13.5, fontFamily: font.semibold },
   actions: { marginTop: 10, gap: 12 },
   card: {
     flexDirection: "row", alignItems: "center", gap: 14,
@@ -95,14 +95,14 @@ const styles = StyleSheet.create({
   },
   cardPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
   body: { flex: 1, gap: 3 },
-  title: { color: colors.text, fontSize: 21, fontFamily: font.bold, letterSpacing: -0.3 },
+  title: { color: colors.text, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3 },
   onPrimary: { color: colors.accentText },
   detail: {
-    color: colors.muted, fontSize: 14.5, fontFamily: font.regular,
+    color: colors.muted, fontSize: 13, fontFamily: font.regular,
     lineHeight: DETAIL_LINE, minHeight: DETAIL_LINE * 2,
   },
   detailOnPrimary: { color: colors.accentText, opacity: 0.85 },
   note: {
-    color: colors.subtle, fontSize: 13.5, fontFamily: font.regular, lineHeight: 19, marginTop: 18,
+    color: colors.subtle, fontSize: 12, fontFamily: font.regular, lineHeight: 17, marginTop: 18,
   },
 });

@@ -195,5 +195,5 @@ const styles = StyleSheet.create({
   stepper: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   arrow: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   dim: { opacity: 0.3 },
-  period: { color: colors.text, fontSize: 19, fontFamily: font.semibold },
+  period: { color: colors.text, fontSize: 17, fontFamily: font.semibold },
 });

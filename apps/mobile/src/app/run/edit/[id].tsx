@@ -242,15 +242,15 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 48 },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
-  muted: { color: colors.muted, fontSize: 15, fontFamily: font.regular },
+  muted: { color: colors.muted, fontSize: 13.5, fontFamily: font.regular },
   map: { height: 220 },
   stepper: { flexDirection: "row", alignItems: "center", gap: 4 },
   stepValue: {
-    color: colors.text, fontSize: 15.5, fontFamily: font.semibold,
+    color: colors.text, fontSize: 14, fontFamily: font.semibold,
     minWidth: 76, textAlign: "center", fontVariant: ["tabular-nums"],
   },
   resultTitle: {
-    color: colors.subtle, fontSize: 12.5, fontFamily: font.medium, letterSpacing: 1,
+    color: colors.subtle, fontSize: 11, fontFamily: font.medium, letterSpacing: 1,
     textTransform: "uppercase", marginTop: 24, marginBottom: 8, marginHorizontal: 20,
   },
   result: { flexDirection: "row", gap: 16, paddingHorizontal: 20 },

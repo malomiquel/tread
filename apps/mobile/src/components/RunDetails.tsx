@@ -285,7 +285,7 @@ export function RunDetails({ run, onChange }: Props) {
 const styles = StyleSheet.create({
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20 },
   tagsNote: {
-    color: colors.subtle, fontSize: 13.5, fontFamily: font.regular, lineHeight: 19,
+    color: colors.subtle, fontSize: 12, fontFamily: font.regular, lineHeight: 17,
     paddingHorizontal: 20, paddingTop: 10,
   },
   tag: {
@@ -293,15 +293,15 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline,
   },
   tagOn: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
-  tagText: { color: colors.muted, fontSize: 14.5, fontFamily: font.medium },
+  tagText: { color: colors.muted, fontSize: 13, fontFamily: font.medium },
   tagTextOn: { color: colors.accent, fontFamily: font.semibold },
   pressed: { opacity: 0.55 },
   note: {
-    color: colors.text, fontSize: 16, fontFamily: font.regular, lineHeight: 21,
+    color: colors.text, fontSize: 14.5, fontFamily: font.regular, lineHeight: 19,
     minHeight: 64, paddingVertical: 12, textAlignVertical: "top",
   },
   groupTitle: {
-    color: colors.subtle, fontSize: 12.5, fontFamily: font.medium, letterSpacing: 1,
+    color: colors.subtle, fontSize: 11, fontFamily: font.medium, letterSpacing: 1,
     textTransform: "uppercase", marginTop: 22, marginBottom: 7, marginHorizontal: 20,
   },
   photos: { gap: 8, paddingHorizontal: 20 },
@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
   addPlus: { position: "absolute", right: 22, bottom: 22 },
   viewer: { flex: 1, backgroundColor: "#000000" },
   viewerBar: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 12 },
-  viewerAction: { color: "#ffffff", fontSize: 17, fontFamily: font.semibold },
+  viewerAction: { color: "#ffffff", fontSize: 15.5, fontFamily: font.semibold },
   viewerDanger: { color: colors.danger },
   full: { flex: 1 },
 });

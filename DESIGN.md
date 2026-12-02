@@ -87,38 +87,43 @@ colour. For those only, `literalColors` gives the raw pair (`track`,
 
 ## Typography
 
-One family: **Barlow Condensed**, loaded at launch before anything is drawn.
-A condensed face reads smaller than its size, so sizes run larger than system
-defaults.
+Two families, loaded at launch before anything is drawn: **Onest** for what
+is read, **Unbounded** for what is looked at. Unbounded is wide and
+geometric: page titles, headings and the figures a page leads with, read at
+a glance the way a race clock is. Onest, a plain grotesque, carries running
+text, rows, labels and buttons. Unbounded is far wider than a text face, so
+its sizes run small. (Barlow Condensed is still loaded for the Android
+home-screen widget alone.)
 
 | Token | Face |
 |---|---|
-| `font.regular` | 400: running text |
-| `font.medium` | 500: setting labels, tags |
-| `font.semibold` | 600: figures, names, buttons, labels |
-| `font.bold` | 700: page titles, section headings, card titles |
-| `font.extrabold` | 800: the brand name on the share card only |
+| `font.regular` | Onest 400: running text |
+| `font.medium` | Onest 500: setting labels, tags |
+| `font.semibold` | Onest 600: names, buttons, labels, small figures in a line |
+| `font.bold` | Unbounded 600: page titles, section headings, card titles |
+| `font.display` | Unbounded 600: a figure (banner, metric, `Figures`, the run's pace) |
+| `font.extrabold` | Unbounded 700: the brand name on the share card only |
 
 ### Scale
 
 | Role | Size | Face | Tracking | Colour |
 |---|---|---|---|---|
-| Page title | 38 | bold | −1.2 | text |
-| Page subtitle | 15 | regular | 0 | subtle |
-| Section heading | 24 | bold | −0.6 | text |
-| Section aside (total) | 15 | semibold | 0 | accent |
-| Card title | 21 | bold | −0.3 | text / accentText |
-| Row name | 18.5 | semibold | −0.2 | text |
-| Setting label | 16.5 | medium | 0 | text |
-| Body | 15–15.5 | regular | 0 | muted |
-| Caption, detail | 13–14.5 | regular | 0 | subtle |
-| Group label | 11.5–13 | medium/semibold, UPPERCASE | 1.0–1.4 | subtle |
-| Banner label, empty-state label | 15 | medium / semibold | 0 | accentText 80 % / muted |
-| Banner figure | 38 (+17 unit in `stageGlow`) | bold | −1.1 | onStage |
-| Metric | 32 (22 compact, 86 large) | semibold (large: bold) | −0.9 | text |
-| Metric label | 11.5, UPPERCASE | semibold | 1.3 | subtle |
-| Button | 18 | semibold (primary: bold) | 0.3 | — |
-| Tab label | 11 | semibold | 0 | accent / subtle |
+| Page title | 28 | bold | −0.6 | text |
+| Page subtitle | 13.5 | regular | 0 | subtle |
+| Section heading | 18 | bold | −0.4 | text |
+| Section aside (total) | 13.5 | semibold | 0 | accent |
+| Card title | 15.5 | bold | −0.3 | text / accentText |
+| Row name | 16.5 | semibold | −0.1 | text |
+| Setting label | 15 | medium | 0 | text |
+| Body | 13.5–14 | regular | 0 | muted |
+| Caption, detail | 11.5–13 | regular | 0 | subtle |
+| Group label | 10.5–11.5 | medium/semibold, UPPERCASE | 1.0–1.4 | subtle |
+| Banner label, empty-state label | 13.5 | medium / semibold | 0 | accentText 80 % / muted |
+| Banner figure | 34 (+15.5 unit in `stageGlow`) | display | −1.2 | onStage |
+| Metric | 23.5 (17 compact, 63.5 large) | display | −0.5 | text |
+| Metric label | 10.5, UPPERCASE | semibold | 1.3 | subtle |
+| Button | 16 | semibold | 0 | — |
+| Tab label | 10 | semibold | 0 | accent / subtle |
 
 **Rules**
 - Every number that can change uses `fontVariant: ["tabular-nums"]`, so digits
@@ -148,21 +153,21 @@ defaults.
 
 ### Radii
 
+Every control is a pill; every block is a soft-cornered card.
+
 | Radius | Use |
 |---|---|
-| 6 | `Button` (a small radius reads as a control) |
-| 8 | Chips |
+| height / 2 | Every control: `Button` (52 high), header buttons (36), chips (36), `Segmented`, round controls, the tab bar |
 | 12 | Action cards, record icon tile, choices |
-| 20 | Panels, settings blocks, the summary banner |
-| 16 | Summary banner |
-| 18 | Header buttons (pill, height 36), sheets |
+| 18 | Sheets, today's session in the plan |
 | 20 | Picker sheets over the map |
-| height / 2 | Every round control, the tab bar pill |
+| 24 | Panels, settings blocks |
+| 26 | The summary banner (the stage) |
 
 ### Elevation
 
 - **Nothing on the page floats.** Sections are rounded `sunken` panels set
-  12 points in from the edge (radius 20), separated by space, never by
+  12 points in from the edge (radius 24), separated by space, never by
   shadows. Rows inside a panel keep their hairlines.
 - `floatingShadow` exists only for what floats over a map: map controls, the
   run panel, picker sheets, the slider thumb.
@@ -196,8 +201,8 @@ defaults.
 |---|---|
 | `FloatingTabBar` | The bar: Plan · Parcours · **run disc** · Historique · Profil. Five equal slots, before the run on the left, after it on the right. |
 | `HeaderButton` | The action beside a page title. Icon + word. `primary` (filled) for the page's main action (New route); soft for secondary (Import, Settings). |
-| `SummaryBanner` + `BannerTag` | The one figure a page leads with, on the cobalt stage (the same in both appearances, lit from the top right): compact: label in capitals, the figure at 38, and on the same row, at its right, the figures that go with it, small (`figures`); a goal's track under them, 3 high. The month in History, the week in Profile. Tags for a comparison or an invitation, in words only: no flame, no trend arrow. |
-| `Panel` | A block of a page: `sunken`, radius 20, 12 in from the edge. Its content keeps the page's 20-point gutter (`PANEL_PADDING` inside). Rows on it pass `onPanel`. |
+| `SummaryBanner` + `BannerTag` | The one figure a page leads with, on the cobalt stage (flat, the same in both appearances, radius 26): compact: label in capitals, the figure at 34 in the display face, and on the same row, at its right, the figures that go with it, small (`figures`); a goal's track under them, 3 high. The month in History, the week in Profile. Tags for a comparison or an invitation, in words only: no flame, no trend arrow. |
+| `Panel` | A block of a page: `sunken`, radius 24, 12 in from the edge. Its content keeps the page's 20-point gutter (`PANEL_PADDING` inside). Rows on it pass `onPanel`. |
 | `Figures` | A row of figures split by rules, two to a row past two: value bold, unit small, label in capitals. `stage` on the stage (a rule above, no ground), `glass` with a glass ground, `page` on a panel. |
 | `SectionHeader` | A block's heading: bold name left, accent total right. Can be sticky. |
 | `EmptyState` | Every empty tab: a rule, "Get started", then action cards of fixed height (one primary, blue). |
@@ -210,9 +215,9 @@ defaults.
 | Component | Use it for |
 |---|---|
 | `PressableScale` | Anything that is a button rather than a row: `Button`, `HeaderButton`, the empty state's cards, a pressable banner. Gives under the finger (scale 0.96, 90 ms down, 160 ms up) instead of fading. Rows in a list keep the `sunken` background. |
-| `Button` | Full-width actions in sheets and forms. `primary`, `secondary`, `danger`. Min height 50, radius 6. |
+| `Button` | Full-width actions in sheets and forms, as pills. `primary` (accent), `secondary` (a filled `sunken` pill, not an outline), `danger` (red ring). Min height 52. |
 | `HoldButton` | Steppers that repeat while held (goal, pace). |
-| `Chip` + `ChipRow` | The row under a list's title: the sort (always tinted, opens a `ChoiceSheet`) and filters (neutral with a hairline, `accentSoft` + `accent` when on). Height 36, radius 8; the row scrolls sideways from the gutter. A chip that opens a choice (`menu`) ends in a chevron. |
+| `Chip` + `ChipRow` | The row under a list's title: the sort (always tinted, opens a `ChoiceSheet`) and filters (neutral with a hairline, `accentSoft` + `accent` when on). Height 36, a pill; the row scrolls sideways from the gutter. A chip that opens a choice (`menu`) ends in a chevron. |
 | `MonthPicker` | Every date the app asks for (a plan's race, a race on a route): the month with arrows, then its days as rows of seven from Monday, the chosen one filled in `accent`, those out of reach greyed rather than hidden. |
 | `Segmented` | Two or three ways of seeing the same thing (History: list or calendar). The one showing is filled on the `sunken` track. `compact`: as wide as its words and 36 high, to share a row with a chip. |
 | `StepSlider` | A choice among a few ordered stops (1–4 runs a week). Snaps, ticks with a haptic, works with VoiceOver. |
@@ -427,6 +432,12 @@ again wherever cards are shown.
 - **The rules** (`/card-rules`), linked from the top of the Collection: rarity and its points, every trait with what earns it and its worth, the four stats, the great cards. The points and thresholds are read from `@tread/core/card`, never written into the page.
 - **History** says a rare or exceptional card in the row, in words, as a
   chip: tinted for rare, filled for exceptional.
+- **A plan's sessions**: each row carries a rule at its left, its weight:
+  `accent` for work (intervals, threshold, hills, race), `subtle` for easy
+  running. Broken while the session is still planned, solid once run, so
+  the plan and what was done read apart without a word. Today's session,
+  still to run, is the one row filled in `accent` (radius 18, text in
+  `accentText`), the way the run button is: the one thing to do.
 - **The campaign**: in Plan, a `Segmented` Sessions / Campaign under the
   next session, and the chapter under way in one `accent` line whichever is
   shown. A session passed over is passed, never failed.
@@ -625,9 +636,10 @@ and go off with Settings › App › Card sounds.
 
 The web app (`apps/web`) and the landing page (`apps/landing`) are built for
 a large screen, not from the phone's components, but in the same language:
-the palette's CSS variables, Barlow Condensed, the type scale above, a 20 px
-gutter, the same radii (6 for a button, 12 for a card, 16 for the banner,
-18 for a header pill) and hairline rules rather than shadows. A pressed
+the palette's CSS variables, a 20 px gutter and hairline rules rather than
+shadows. They still use the earlier faces and radii (Barlow Condensed, 6 for
+a button, 12 for a card, 16 for the banner, 18 for a header pill): the
+phone moved to Unbounded, Onest and pills first, and the web follows later. A pressed
 button scales to 0.96. Both serve every word from a `defineStrings` table,
 and the landing page ships no JavaScript.
 

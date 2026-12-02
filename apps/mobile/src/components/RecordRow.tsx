@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   },
   rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   text: { flex: 1, gap: 1 },
-  label: { color: colors.text, fontSize: 16.5, fontFamily: font.semibold },
-  detail: { color: colors.subtle, fontSize: 14, fontFamily: font.regular },
-  value: { color: colors.text, fontSize: 20, fontFamily: font.semibold, letterSpacing: -0.3, fontVariant: ["tabular-nums"] },
+  label: { color: colors.text, fontSize: 15, fontFamily: font.semibold },
+  detail: { color: colors.subtle, fontSize: 12.5, fontFamily: font.regular },
+  value: { color: colors.text, fontSize: 18, fontFamily: font.semibold, letterSpacing: -0.2, fontVariant: ["tabular-nums"] },
 });

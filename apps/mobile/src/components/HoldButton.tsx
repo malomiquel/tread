@@ -101,5 +101,5 @@ const styles = StyleSheet.create({
   },
   stepPressed: { backgroundColor: colors.sunken },
   stepOff: { opacity: 0.35 },
-  stepLabel: { color: colors.text, fontSize: 24, fontFamily: font.semibold, lineHeight: 28 },
+  stepLabel: { color: colors.text, fontSize: 21.5, fontFamily: font.semibold, lineHeight: 25 },
 });

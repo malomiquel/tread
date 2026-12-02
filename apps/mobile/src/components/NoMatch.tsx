@@ -26,6 +26,6 @@ export function NoMatch({ message, onShowAll }: { message: string; onShowAll: ()
 
 const styles = StyleSheet.create({
   box: { alignItems: "center", gap: 8, paddingTop: 40, paddingHorizontal: 20 },
-  text: { color: colors.muted, fontSize: 15.5, fontFamily: font.regular, textAlign: "center" },
-  showAll: { color: colors.accent, fontSize: 15.5, fontFamily: font.semibold },
+  text: { color: colors.muted, fontSize: 14, fontFamily: font.regular, textAlign: "center" },
+  showAll: { color: colors.accent, fontSize: 14, fontFamily: font.semibold },
 });
