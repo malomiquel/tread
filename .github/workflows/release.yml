@@ -1,0 +1,87 @@
+# A release, and the only way one is made: run by hand from main.
+#
+# Nothing here is typed by hand. The version is read from the history, the
+# tag is created by this workflow from that version, and only once the APK
+# has been built, checked and seen to open on an emulator without crashing.
+# An APK that does not start never becomes a release, and a release never
+# carries a version the app does not report.
+name: Release
+
+on:
+  workflow_dispatch:
+
+# One release at a time, and never cut short: a half-published release is
+# worse than a late one.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: From main, a version not yet released
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases are cut from main only, not from ${GITHUB_REF_NAME}."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: The version to release
+        id: version
+        run: |
+          version=$(node -p "require('./apps/mobile/app.config.js')({ config: require('./apps/mobile/app.json').expo }).version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "::error::v$version is already released. Merge a feat or a fix into main first."
+            exit 1
+          fi
+          echo "Releasing v$version from $(git rev-parse --short HEAD)."
+
+  android:
+    name: Android
+    needs: guard
+    uses: ./.github/workflows/android-build.yml
+
+  publish:
+    name: Publish
+    # Waits on the whole Android build, emulator included: any failure
+    # there and this job never runs.
+    needs: [guard, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: The APK built and tested
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.android.outputs.apk }}
+
+      - name: Same version as checked
+        run: |
+          if [ "${{ needs.android.outputs.version }}" != "${{ needs.guard.outputs.version }}" ]; then
+            echo "::error::Built ${{ needs.android.outputs.version }}, expected ${{ needs.guard.outputs.version }}."
+            exit 1
+          fi
+
+      # The tag is created here, on the commit that was built, by the same
+      # call that publishes: there is no tag without a tested APK behind it.
+      - name: Tag and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="${{ needs.guard.outputs.version }}"
+          gh release create "v$version" "${{ needs.android.outputs.apk }}" \
+            --target "$GITHUB_SHA" \
+            --title "Tread $version" \
+            --generate-notes

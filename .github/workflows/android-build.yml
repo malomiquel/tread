@@ -1,0 +1,130 @@
+# The one way an Android build is made: checked, built, then opened on an
+# emulator. Called by the pull request gate and by the release, so what is
+# tested before a merge is exactly what a release ships.
+#
+# Gradle here rather than EAS: this needs no account, no token and no queue,
+# and the whole of it is visible in one file. The android/ directory is not
+# committed — `expo prebuild` generates it from app.json each time, so there
+# is never a second copy of the configuration to drift out of step with the
+# first.
+#
+# What comes out is signed with the debug key Expo's template leaves in the
+# release config. That is enough to install and enough to update, so long as
+# it is always the same key — which it is, because it ships with the
+# template. It is not enough for the Play Store, and swapping in a real
+# keystore is one secret and four lines when that day comes.
+name: Android build
+
+on:
+  workflow_call:
+    outputs:
+      version:
+        description: The version the APK reports, read from the history.
+        value: ${{ jobs.build.outputs.version }}
+      apk:
+        description: The APK's file name, also the artifact's name.
+        value: ${{ jobs.build.outputs.apk }}
+
+jobs:
+  build:
+    name: Check and build
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.apk.outputs.version }}
+      apk: ${{ steps.apk.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The version comes from the history: feats and fixes counted,
+          # commits counted. A shallow clone would ship an app that
+          # misreports which build it is.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Before building rather than after. A green build of code that does
+      # not typecheck tells you nothing at all.
+      - name: Types, lint and tests
+        run: |
+          pnpm run typecheck
+          pnpm run lint
+          pnpm test
+
+      - name: Generate the Android project
+        # --no-install: the step above already installed everything.
+        run: npx expo prebuild --platform android --no-install
+        working-directory: apps/mobile
+
+      - name: Build the APK
+        run: ./gradlew assembleRelease --no-daemon
+        working-directory: apps/mobile/android
+
+      - name: Name the file
+        id: apk
+        run: |
+          # Read with app.json's own config, as the build does: an empty one
+          # falls back to major 1 and names the file after a version the app
+          # does not report.
+          version=$(node -p "require('./apps/mobile/app.config.js')({ config: require('./apps/mobile/app.json').expo }).version")
+          name="tread-${version}.apk"
+          mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ steps.apk.outputs.name }}
+          if-no-files-found: error
+
+  smoke:
+    name: Open it on an emulator
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.apk }}
+
+      # The emulator needs hardware acceleration to boot in reasonable time.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The app is opened and watched; a crash, or the app closing, fails the
+      # job and so stops anything that depends on it, the release first.
+      - name: Open the app and watch it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: bash .github/scripts/android-smoke.sh "${{ needs.build.outputs.apk }}" 45
+
+      - name: Keep what the emulator showed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ needs.build.outputs.version }}
+          path: smoke/
+          if-no-files-found: ignore
