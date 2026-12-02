@@ -68,9 +68,28 @@ jobs:
         run: npx expo prebuild --platform android --no-install
         working-directory: apps/mobile
 
+      # Nearly all of the build is native C++ (Hermes, Reanimated, the Expo
+      # modules), compiled from scratch each run. ccache keeps the compiled
+      # objects between runs, keyed on what was compiled, so a run only
+      # recompiles what changed.
+      - name: Compiler cache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: android-${{ runner.os }}
+          max-size: 2G
+
+      # Two architectures rather than the template's four: arm64-v8a is the
+      # phones, x86_64 the emulator the build is tested on. armeabi-v7a and
+      # x86 only served 32-bit devices, rare among those on Android 8 and up,
+      # and doubled the native work.
       - name: Build the APK
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64
         working-directory: apps/mobile/android
+        env:
+          # React Native's own CMake finds ccache by itself; these make every
+          # native module's CMake build use it too.
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
 
       - name: Name the file
         id: apk
