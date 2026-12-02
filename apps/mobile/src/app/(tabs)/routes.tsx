@@ -359,7 +359,7 @@ export default function RoutesScreen() {
       <View style={styles.fill}>
         <View style={styles.head}>
           <View style={styles.headText}>
-            <Text style={styles.title}>{s.title}</Text>
+            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.title}</Text>
             {routes && routes.length > 0 ? (
               <RunButtonText style={styles.subtitle}>
                 {chosen === null ? s.hintNone : s.hintChosen}
@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 14,
   },
   headText: { flex: 1 },
-  title: { color: colors.text, fontSize: 28, fontFamily: font.bold, letterSpacing: -0.6, lineHeight: 31 },
+  title: { color: colors.text, fontSize: 38, fontFamily: font.bold, letterSpacing: -0.4, lineHeight: 42 },
   subtitle: { color: colors.subtle, fontFamily: font.regular, fontSize: 13.5, marginTop: 3 },
   pressed: { opacity: 0.6 },
 

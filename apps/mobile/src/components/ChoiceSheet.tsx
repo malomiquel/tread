@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     width: "100%", maxWidth: 380, borderRadius: 18, padding: 20, gap: 8,
     backgroundColor: colors.background,
   },
-  title: { color: colors.text, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3 },
+  title: { color: colors.text, fontSize: 21, fontFamily: font.bold, letterSpacing: -0.2 },
   list: { maxHeight: 420 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13 },
   rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },

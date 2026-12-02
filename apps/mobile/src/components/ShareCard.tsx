@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
     color: INK, fontSize: 39.5, fontFamily: font.semibold, letterSpacing: -0.4, fontVariant: ["tabular-nums"],
   },
   stickerLine: { color: INK, fontSize: 14.5, fontFamily: font.semibold, fontVariant: ["tabular-nums"] },
-  stickerBrand: { color: INK_SOFT, fontSize: 10, fontFamily: font.extrabold, letterSpacing: 2.6, marginTop: 6 },
+  stickerBrand: { color: INK_SOFT, fontSize: 13.5, fontFamily: font.extrabold, letterSpacing: 2.6, marginTop: 6 },
 
   topVeil: { position: "absolute", top: 0, left: 0, right: 0, height: 104 },
   bottomVeil: { position: "absolute", left: 0, right: 0, bottom: 0, height: BOTTOM_VEIL },
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   // Squared off the way iOS shows it, so it reads as the app rather than as a
   // logo someone drew for the occasion.
   brandMark: { width: 22, height: 22, borderRadius: 5 },
-  brandName: { color: INK, fontSize: 14, fontFamily: font.extrabold, letterSpacing: 3.4 },
+  brandName: { color: INK, fontSize: 19, fontFamily: font.extrabold, letterSpacing: 3.4 },
 
   // Level with the brand across the card, and centred against it rather than
   // against its own box: the mark is 22 points tall and this is not, so the

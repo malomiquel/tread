@@ -1017,7 +1017,7 @@ const styles = StyleSheet.create({
   segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.accentSoft },
   segmentOn: { backgroundColor: colors.accent },
   question: {
-    color: colors.text, fontSize: 22, fontFamily: font.bold, letterSpacing: -0.4, lineHeight: 25,
+    color: colors.text, fontSize: 29.5, fontFamily: font.bold, letterSpacing: -0.3, lineHeight: 34,
   },
   options: { gap: 10, marginTop: 18 },
   option: {
@@ -1059,8 +1059,8 @@ const styles = StyleSheet.create({
   stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
   target: { flex: 1, alignItems: "center" },
   targetValue: {
-    color: colors.text, fontSize: 25, fontFamily: font.bold,
-    letterSpacing: -0.5, fontVariant: ["tabular-nums"],
+    color: colors.text, fontSize: 34, fontFamily: font.bold,
+    letterSpacing: -0.3, fontVariant: ["tabular-nums"],
   },
   targetDetail: { color: colors.subtle, fontSize: 12, fontFamily: font.regular },
 

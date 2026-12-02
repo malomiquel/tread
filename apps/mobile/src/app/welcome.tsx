@@ -511,8 +511,8 @@ const styles = StyleSheet.create({
   frequency: { gap: 14, marginTop: 8 },
   frequencyReadout: { flexDirection: "row", alignItems: "baseline", gap: 10 },
   frequencyNumber: {
-    color: colors.accent, fontSize: 53.5, fontFamily: font.bold,
-    letterSpacing: -1.1, lineHeight: 56, fontVariant: ["tabular-nums"],
+    color: colors.accent, fontSize: 72, fontFamily: font.bold,
+    letterSpacing: -0.7, lineHeight: 75.5, fontVariant: ["tabular-nums"],
   },
   frequencyUnit: { color: colors.text, fontSize: 18, fontFamily: font.semibold },
   frequencyHint: {
@@ -521,12 +521,12 @@ const styles = StyleSheet.create({
   },
 
   brand: {
-    color: colors.accent, fontSize: 12.5, fontFamily: font.bold,
+    color: colors.accent, fontSize: 17, fontFamily: font.bold,
     letterSpacing: 2.4, textTransform: "uppercase",
   },
   title: {
-    color: colors.text, fontSize: 26.5, fontFamily: font.bold,
-    letterSpacing: -0.5, lineHeight: 29.5,
+    color: colors.text, fontSize: 36, fontFamily: font.bold,
+    letterSpacing: -0.4, lineHeight: 40,
   },
   lede: { color: colors.muted, fontSize: 14.5, fontFamily: font.regular, lineHeight: 20.5 },
   note: {

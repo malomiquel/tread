@@ -253,7 +253,7 @@ export default function ProfileScreen() {
     return (
       <SafeAreaView style={styles.screen} edges={["top"]}>
         <View style={styles.head}>
-          <Text style={styles.title}>{s.title}</Text>
+          <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.title}</Text>
         </View>
         {failed ? <LoadError onRetry={load} /> : null}
       </SafeAreaView>
@@ -303,7 +303,7 @@ export default function ProfileScreen() {
       <ScrollView ref={page} contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}>
         <View style={styles.head}>
           <View style={styles.headText}>
-            <Text style={styles.title}>{s.title}</Text>
+            <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.title}</Text>
             {records.totalRuns > 0 ? (
               <Text style={styles.subtitle}>
                 {s.summary(records.totalRuns, formatDistance(records.totalDistanceM))}
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 14,
   },
   headText: { flex: 1 },
-  title: { color: colors.text, fontSize: 28, fontFamily: font.bold, letterSpacing: -0.6, lineHeight: 31 },
+  title: { color: colors.text, fontSize: 38, fontFamily: font.bold, letterSpacing: -0.4, lineHeight: 42 },
   subtitle: { color: colors.subtle, fontFamily: font.regular, fontSize: 13.5, marginTop: 3 },
 
   goal: { gap: 4, marginTop: 8 },

@@ -1358,7 +1358,7 @@ const styles = StyleSheet.create({
     color: colors.onStage, opacity: 0.75, fontSize: 10.5, fontFamily: font.semibold,
     letterSpacing: 1.3, textTransform: "uppercase",
   },
-  cardPromptTitle: { color: colors.onStage, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3 },
+  cardPromptTitle: { color: colors.onStage, fontSize: 21, fontFamily: font.bold, letterSpacing: -0.2 },
   // A card back in miniature, its frame against the stage.
   cardPromptBack: {
     width: 46, height: 64, borderRadius: 8, overflow: "hidden", borderWidth: 1, borderColor: colors.glassRule,
@@ -1379,7 +1379,7 @@ const styles = StyleSheet.create({
   },
   shareOff: { opacity: 0.35 },
   sharePressed: { backgroundColor: colors.sunken },
-  name: { color: colors.text, fontSize: 20, fontFamily: font.bold, letterSpacing: -0.4 },
+  name: { color: colors.text, fontSize: 27, fontFamily: font.bold, letterSpacing: -0.3 },
   date: { color: colors.subtle, fontSize: 13.5, fontFamily: font.regular },
   onRoute: { color: colors.accent, fontSize: 13, fontFamily: font.semibold },
 
@@ -1453,7 +1453,7 @@ const styles = StyleSheet.create({
   vmaText: { flex: 1, gap: 2 },
   vmaLabel: { color: colors.accent, fontSize: 15, fontFamily: font.semibold },
   vmaDetail: { color: colors.muted, fontSize: 12, fontFamily: font.regular },
-  vmaValue: { color: colors.accent, fontSize: 19, fontFamily: font.bold, fontVariant: ["tabular-nums"] },
+  vmaValue: { color: colors.accent, fontSize: 25.5, fontFamily: font.bold, fontVariant: ["tabular-nums"] },
   vmaUnit: { fontSize: 13.5, fontFamily: font.semibold },
   blockPace: {
     color: colors.text, fontSize: 12.5, fontFamily: font.semibold,
@@ -1498,7 +1498,7 @@ const styles = StyleSheet.create({
     width: "100%", backgroundColor: colors.background, borderRadius: 10, padding: 20, gap: 14,
     ...floatingShadow,
   },
-  dialogTitle: { color: colors.text, fontSize: 14, fontFamily: font.bold },
+  dialogTitle: { color: colors.text, fontSize: 19, fontFamily: font.bold },
   dialogHint: { color: colors.muted, fontSize: 13, fontFamily: font.regular, lineHeight: 17, marginTop: -4 },
   input: {
     backgroundColor: colors.background, borderRadius: 6, paddingHorizontal: 13, paddingVertical: 11,

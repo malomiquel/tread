@@ -267,7 +267,7 @@ export default function HistoryScreen() {
       <View style={styles.fill}>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.title}>{s.title}</Text>
+          <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.title}</Text>
           {runs && runs.length > 0 && (
             <Text style={styles.subtitle}>
               {s.summary(onFoot.length, formatDistance(totalM))}
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
   headerText: { flex: 1 },
   toolbar: { flexDirection: "row", alignItems: "center", paddingHorizontal: GUTTER, paddingBottom: 12 },
   toolbarGap: { flex: 1 },
-  title: { color: colors.text, fontSize: 28, fontFamily: font.bold, letterSpacing: -0.6, lineHeight: 31 },
+  title: { color: colors.text, fontSize: 38, fontFamily: font.bold, letterSpacing: -0.4, lineHeight: 42 },
   subtitle: { color: colors.subtle, fontFamily: font.regular, fontSize: 13.5, marginTop: 3 },
 
 

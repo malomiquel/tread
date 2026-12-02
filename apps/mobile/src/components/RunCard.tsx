@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   content: { flex: 1, padding: PADDING, justifyContent: "space-between" },
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   figure: {
-    fontSize: 40, lineHeight: 40, fontFamily: font.bold, letterSpacing: -0.8, fontVariant: ["tabular-nums"],
+    fontSize: 54, lineHeight: 54, fontFamily: font.bold, letterSpacing: -0.5, fontVariant: ["tabular-nums"],
   },
   unit: { fontSize: 16, fontFamily: font.semibold, letterSpacing: 0 },
   corner: {
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   foot: { gap: 3 },
-  name: { fontSize: 17, fontFamily: font.bold, letterSpacing: -0.3 },
+  name: { fontSize: 23, fontFamily: font.bold, letterSpacing: -0.2 },
   detail: {
     fontSize: 11, fontFamily: font.medium, letterSpacing: 0.8, textTransform: "uppercase",
     fontVariant: ["tabular-nums"],
@@ -160,5 +160,5 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 10, fontFamily: font.semibold, letterSpacing: 0.9, textTransform: "uppercase" },
   bottom: { flexDirection: "row", justifyContent: "space-between", marginTop: 8 },
   rarity: { fontSize: 10, fontFamily: font.semibold, letterSpacing: 1.6, textTransform: "uppercase" },
-  brand: { fontSize: 10, fontFamily: font.bold, letterSpacing: 2.4 },
+  brand: { fontSize: 13.5, fontFamily: font.bold, letterSpacing: 2.4 },
 });

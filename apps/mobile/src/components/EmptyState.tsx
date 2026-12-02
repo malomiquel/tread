@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   },
   cardPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
   body: { flex: 1, gap: 3 },
-  title: { color: colors.text, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3 },
+  title: { color: colors.text, fontSize: 21, fontFamily: font.bold, letterSpacing: -0.2 },
   onPrimary: { color: colors.accentText },
   detail: {
     color: colors.muted, fontSize: 13, fontFamily: font.regular,

@@ -157,7 +157,7 @@ export function TrainingCalendar({ runs, aside = [], now, onOpenRun, bottomSpace
 
 const styles = StyleSheet.create({
   month: { paddingHorizontal: 20, paddingTop: 18 },
-  title: { color: colors.text, fontSize: 15.5, fontFamily: font.bold, letterSpacing: -0.3, marginBottom: 8 },
+  title: { color: colors.text, fontSize: 21, fontFamily: font.bold, letterSpacing: -0.2, marginBottom: 8 },
   row: { flexDirection: "row", alignItems: "center" },
   initial: {
     flex: 1, textAlign: "center", color: colors.subtle, fontSize: 11,

@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     width: "100%", maxWidth: 380, borderRadius: 18, padding: 22, gap: 14,
     backgroundColor: colors.background,
   },
-  title: { color: colors.text, fontSize: 18, fontFamily: font.bold, letterSpacing: -0.4 },
+  title: { color: colors.text, fontSize: 24.5, fontFamily: font.bold, letterSpacing: -0.2 },
   lede: { color: colors.muted, fontFamily: font.regular, fontSize: 13.5, lineHeight: 19 },
   figure: {
     color: colors.text, fontSize: 16.5, fontFamily: font.semibold,
