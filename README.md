@@ -22,7 +22,7 @@ this way.
 - `apps/landing`: the landing page (Astro, port 3021)
 - `packages/core`: what they share — the maths of a run, GPX, units, i18n,
   colours, the transfer file
-- `packages/db`: the server database (Prisma on Supabase's Postgres)
+- `packages/db`: the server database (Prisma on Neon's Postgres)
 
 ```bash
 pnpm web           # http://localhost:3020
@@ -31,8 +31,8 @@ pnpm landing       # http://localhost:3021
 
 The web app needs a database and a secret. Copy `apps/web/.env.example` to
 `apps/web/.env.local` and `packages/db/.env.example` to `packages/db/.env`,
-fill them in (Supabase's pooler as the `tread_app` role, or a local
-Postgres), then:
+fill them in (`vercel env pull` in `apps/web` gives Neon's URLs, or a
+local Postgres), then:
 
 ```bash
 pnpm db:deploy

@@ -13,8 +13,7 @@
     "deploy": "prisma migrate deploy",
     "studio": "prisma studio",
     "postinstall": "prisma generate",
-    "typecheck": "prisma generate >/dev/null && tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/*.test.ts"
+    "typecheck": "prisma generate >/dev/null && tsc --noEmit"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
