@@ -14,6 +14,9 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { SummaryBanner } from "@/components/SummaryBanner";
 import type { PlanData } from "@/lib/types";
 
+/** The kinds that are work rather than running easy, marked by the row's rule. */
+const HARD: ReadonlySet<string> = new Set(["interval", "tempo", "race", "hills", "climb", "downhill"]);
+
 const strings = defineStrings({
   fr: {
     title: "Plan",
@@ -122,8 +125,17 @@ export function PlanScreen({ plan }: { plan: PlanData | null }) {
                 const state = session.settled ? (session.runId !== null ? s.ran : s.skipped) : s.pending;
                 const Icon = race ? IoFlagOutline : session.settled ? (session.runId !== null ? IoCheckmarkCircle : IoRemoveCircleOutline) : IoEllipseOutline;
                 const upcoming = next?.order === session.order;
+                // Today's session, still to run, is the one row filled; the
+                // others carry their weight as a rule, broken while planned.
+                const now = session.at === today && !session.settled;
+                const look = [
+                  "row", "session-row",
+                  HARD.has(session.kind) ? "hard" : "",
+                  session.settled ? "" : "planned",
+                  now ? "now" : "",
+                ].filter(Boolean).join(" ");
                 return (
-                  <li key={session.order} className="row" aria-current={upcoming ? "step" : undefined}>
+                  <li key={session.order} className={look} aria-current={upcoming ? "step" : undefined}>
                     <span className="tile" style={{ color: session.settled && session.runId !== null ? "var(--accent)" : undefined }}>
                       <Icon size={20} aria-label={state} />
                     </span>

@@ -637,9 +637,13 @@ and go off with Settings › App › Card sounds.
 The web app (`apps/web`) and the landing page (`apps/landing`) are built for
 a large screen, not from the phone's components, but in the same language:
 the palette's CSS variables, a 20 px gutter and hairline rules rather than
-shadows. They still use the earlier faces and radii (Barlow Condensed, 6 for
-a button, 12 for a card, 16 for the banner, 18 for a header pill): the
-phone moved to Unbounded, Onest and pills first, and the web follows later. A pressed
+shadows. The web app is set like the phone: Onest for text and Unbounded
+for headings and figures (`--font-text`, `--font-display`, every `h1`–`h3`
+in the display face), every control a pill (a 52 px button, 36 px header
+buttons, chips and `Segmented`), panels at 24, the stage flat cobalt at 26.
+A plan's sessions carry the phone's rule, broken while planned, and today's
+is the one row filled. The landing page still uses Barlow Condensed and its
+own radii. A pressed
 button scales to 0.96. Both serve every word from a `defineStrings` table,
 and the landing page ships no JavaScript.
 
