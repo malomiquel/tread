@@ -66,7 +66,7 @@ export function RaceDateSheet({ visible, date, onKeep, onClose }: Props) {
 
 function Sheet({ date, onKeep, onClose }: Omit<Props, "visible">) {
   const s = useStrings(raceDateStrings);
-  const today = midnight(Date.now());
+  const [today] = useState(() => midnight(Date.now()));
   const [day, setDay] = useState<number | null>(date === null ? null : midnight(date));
   const [minutes, setMinutes] = useState(() => {
     if (date === null) return DEFAULT_MIN;

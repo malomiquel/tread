@@ -186,8 +186,16 @@ export function RunMap({
    * that always points up the screen, and the street ahead is the street
    * above it, as on a satnav.
    */
-  const [headingUp, setHeadingUp] = useState(follow && headingUpByDefault);
-  useEffect(() => setHeadingUp(follow && headingUpByDefault), [follow, headingUpByDefault]);
+  const headingUpWanted = follow && headingUpByDefault;
+  const [headingUp, setHeadingUp] = useState(headingUpWanted);
+  // Back to the default whenever it changes (a route chosen, following
+  // switched off), set during render rather than in an effect so the map
+  // never draws a frame the wrong way round.
+  const [headingUpFor, setHeadingUpFor] = useState(headingUpWanted);
+  if (headingUpFor !== headingUpWanted) {
+    setHeadingUpFor(headingUpWanted);
+    setHeadingUp(headingUpWanted);
+  }
   /**
    * Whether the runner has moved the map by hand. A camera that keeps
    * chasing the runner while a finger drags it away makes the map shudder
@@ -225,7 +233,7 @@ export function RunMap({
    * the map's own animations, asked for many times a second, cut each other
    * off and jump, where small steps every frame read as one smooth turn.
    */
-  const step = useCallback(() => {
+  const step = useCallback(function stepCamera() {
     frame.current = null;
     const spot = target.current;
     const from = shown.current;
@@ -247,7 +255,7 @@ export function RunMap({
       heading: shown.current.heading,
       pitch: HEADING_PITCH,
     });
-    if (!settled) frame.current = requestAnimationFrame(step);
+    if (!settled) frame.current = requestAnimationFrame(stepCamera);
   }, [facing]);
 
   const wake = useCallback(() => {

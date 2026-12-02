@@ -198,6 +198,8 @@ export default function RoutesScreen() {
   const [importing, setImporting] = useState(false);
   const [races, setRaces] = useState<UpcomingRace[]>([]);
   const [addingRace, setAddingRace] = useState(false);
+  // The moment the tab was last shown: the races' countdowns count from it.
+  const [openedAt, setOpenedAt] = useState(() => Date.now());
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<RouteFilter[]>([]);
   const [sort, setSort] = useState<RouteSort>("recent");
@@ -248,6 +250,7 @@ export default function RoutesScreen() {
   // Reloaded on every arrival: the last thing somebody did before coming back
   // here was probably draw the route they are about to pick.
   useFocusEffect(useCallback(() => {
+    setOpenedAt(Date.now());
     load();
   }, [load]));
 
@@ -427,7 +430,7 @@ export default function RoutesScreen() {
             <View style={styles.races}>
               <SectionHeader title={s.upcoming} />
               {races.map((race, index) => {
-                const days = daysUntil(race.plan.date, Date.now());
+                const days = daysUntil(race.plan.date, openedAt);
                 const when = new Date(race.plan.date).toLocaleString(intlLocale(), {
                   weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
                 });

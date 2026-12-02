@@ -166,7 +166,11 @@ export default function RacePlanScreen() {
   const [goalS, setGoalS] = useState<number | null>(null);
   const [date, setDate] = useState<number | null>(null);
   const [choosingDate, setChoosingDate] = useState(false);
-  const [forecast, setForecast] = useState<Weather | null>(null);
+  // Kept with the course and day it was asked for, so a change of either
+  // hides it at once rather than showing the old start's weather.
+  const [forecastFor, setForecastFor] = useState<{ key: string; weather: Weather } | null>(null);
+  // The moment the page opened: the countdown counts from it.
+  const [openedAt] = useState(() => Date.now());
 
   // Read again on every arrival: the course may have just been edited.
   const askedDate = useRef(false);
@@ -217,20 +221,21 @@ export default function RacePlanScreen() {
   };
 
   // The forecast for the start, once the race is within its reach.
+  const forecastKey = route && date !== null ? `${route.id}:${date}` : null;
+  const forecast = forecastFor !== null && forecastFor.key === forecastKey ? forecastFor.weather : null;
   useEffect(() => {
-    setForecast(null);
     const start = route ? drawnLine(route)[0] : undefined;
-    if (date === null || !start) return;
+    if (date === null || !start || forecastKey === null) return;
     let active = true;
     forecastAt(start.lat, start.lng, date)
       .then((found) => {
-        if (active) setForecast(found);
+        if (active && found) setForecastFor({ key: forecastKey, weather: found });
       })
       .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, [route, date]);
+  }, [route, date, forecastKey]);
 
   const keepDate = (next: number | null) => {
     setChoosingDate(false);
@@ -300,7 +305,7 @@ export default function RacePlanScreen() {
   }
 
   const verdict = goalVerdict(goalS, estimate);
-  const days = date === null ? null : daysUntil(date, Date.now());
+  const days = date === null ? null : daysUntil(date, openedAt);
   const countdown = days === null ? undefined : days <= 0 ? s.today : days === 1 ? s.tomorrow : s.inDays(days);
   const dateLabel = date === null
     ? s.pickDate
