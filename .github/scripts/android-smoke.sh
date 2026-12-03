@@ -40,21 +40,39 @@ watch_app() {
   done
 }
 
-# Taps the on-screen element whose text or accessibility label is exactly $1,
-# waiting for it to appear. React Native's text lands in the view hierarchy
-# uiautomator reads, so a button is found by its word, as a person finds it.
+# Where the on-screen element whose text or accessibility label is exactly
+# $1 is, as "x y" at its centre, or nothing. React Native's text lands in the
+# view hierarchy uiautomator reads, so a button is found by its word, as a
+# person finds it.
+find_text() {
+  local bounds
+  bounds=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null \
+    | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" \
+    | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' || true)
+  [ -n "$bounds" ] || return 0
+  read -r x1 y1 x2 y2 <<<"$(echo "$bounds" | tr -d '[]' | tr ',' ' ')"
+  echo "$(((x1 + x2) / 2)) $(((y1 + y2) / 2))"
+}
+
+# Taps it once it appears, and again until it is gone: a tap that lands
+# while the screen is still settling does nothing, and the page that follows
+# is what says it took.
 tap_text() {
-  local label="$1" bounds=""
+  local label="$1" at=""
   for _ in $(seq 20); do
-    bounds=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null \
-      | grep -oE "(text|content-desc)=\"$label\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" \
-      | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' || true)
-    [ -n "$bounds" ] && break
+    at=$(find_text "$label")
+    [ -n "$at" ] && break
     sleep 1
   done
-  [ -n "$bounds" ] || fail "\"$label\" never appeared on screen."
-  read -r x1 y1 x2 y2 <<<"$(echo "$bounds" | tr -d '[]' | tr ',' ' ')"
-  adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+  [ -n "$at" ] || fail "\"$label\" never appeared on screen."
+  for _ in 1 2 3; do
+    # shellcheck disable=SC2086 # "x y", two arguments on purpose
+    adb shell input tap $at
+    sleep 2
+    at=$(find_text "$label")
+    [ -z "$at" ] && return 0
+  done
+  fail "Tapping \"$label\" did nothing."
 }
 
 adb wait-for-device
