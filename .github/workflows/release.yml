@@ -61,6 +61,8 @@ jobs:
     name: Android
     needs: guard
     uses: ./.github/workflows/android-build.yml
+    # A called workflow sees no secret unless handed them: the Maps key is one.
+    secrets: inherit
 
   publish:
     name: Publish
