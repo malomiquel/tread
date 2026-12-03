@@ -54,11 +54,11 @@ find_text() {
   echo "$(((x1 + x2) / 2)) $(((y1 + y2) / 2))"
 }
 
-# Taps it once it appears, and again until it is gone: a tap that lands
-# while the screen is still settling does nothing, and the page that follows
-# is what says it took.
+# Taps $1 once it appears, and again until $2, something only the next page
+# shows, is there: a tap that lands while the screen is still settling does
+# nothing, and the button itself may be on the next page too.
 tap_text() {
-  local label="$1" at=""
+  local label="$1" next="$2" at=""
   for _ in $(seq 20); do
     at=$(find_text "$label")
     [ -n "$at" ] && break
@@ -69,10 +69,9 @@ tap_text() {
     # shellcheck disable=SC2086 # "x y", two arguments on purpose
     adb shell input tap $at
     sleep 2
-    at=$(find_text "$label")
-    [ -z "$at" ] && return 0
+    [ -n "$(find_text "$next")" ] && return 0
   done
-  fail "Tapping \"$label\" did nothing."
+  fail "Tapping \"$label\" never led to \"$next\"."
 }
 
 adb wait-for-device
@@ -93,11 +92,12 @@ adb shell monkey -p "$package" -c android.intent.category.LAUNCHER 1 >/dev/null
 watch_app "within ${watch} s of opening"
 echo "Tread stayed open for ${watch} s."
 
-# Through the welcome the shortest way: on, past the questions, done.
-tap_text "Continue"
-tap_text "Skip"
-tap_text "Get started"
-sleep 3
+# Through the welcome the shortest way: on, past the questions, done. Each
+# tap is checked by what the next page shows: the questions' Skip, the
+# permissions page's Get started, then the tab bar's run button.
+tap_text "Continue" "Skip"
+tap_text "Skip" "Get started"
+tap_text "Get started" "Start a run"
 
 # A run started the way the home-screen widget starts one.
 adb shell am start -a android.intent.action.VIEW -d "tread://record?start=1" "$package" >/dev/null
