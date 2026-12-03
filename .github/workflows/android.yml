@@ -32,3 +32,5 @@ jobs:
   android:
     name: Android
     uses: ./.github/workflows/android-build.yml
+    # A called workflow sees no secret unless handed them: the Maps key is one.
+    secrets: inherit

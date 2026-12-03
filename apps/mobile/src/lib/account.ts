@@ -6,9 +6,15 @@ import {
   afterSync, batchRuns, keepPresent, PENDING_DELETIONS_KEY, readPending, readSynced, runSignature, runsToSend,
   SYNCED_RUNS_KEY, type SyncedRuns,
 } from "@tread/core/sync";
-import { packTransfer, travellingSettings } from "@tread/core/transfer";
+import { packTransfer, restoredSummary, travellingSettings, unpackTransfer, type Restored } from "@tread/core/transfer";
 import { getUnitSystem } from "@tread/core/units";
-import { dataSummary, deleteSettings, mergeAccountRoutes, readSettings, runsForSync, transferExtras, transferRuns, writeSetting, type AccountRoute } from "./db";
+import {
+  dataSummary, deleteSettings, mergeAccountRoutes, readSettings, restoreTransfer, runsForSync, transferExtras, transferRuns,
+  writeSetting, type AccountRoute,
+} from "./db";
+import { refreshReminders } from "./planReminders";
+import { loadCustomSessions } from "./sessionLibrary";
+import { loadSettings } from "./settings";
 
 /**
  * The Tread account: the same one as on the web, so what this phone records
@@ -196,4 +202,88 @@ export function syncNow(mode: SyncMode = "auto"): Promise<SyncOutcome> {
     }
   })();
   return running;
+}
+
+export type RestoreOutcome =
+  | { kind: "done"; summary: string; added: number }
+  | { kind: "signedOut" }
+  | { kind: "failed"; added: number };
+
+/** Pages are asked for one after another; a server this slow is not answering. */
+const PAGE_TIMEOUT_MS = 60_000;
+
+/**
+ * Bring the account's history back onto this phone: a reinstall, a new phone,
+ * or a phone that lost its data.
+ *
+ * The server sends it as the "Switch phones" file, a page of runs at a time,
+ * the first page with the routes, shoes, sessions, plan and settings too
+ * (GET /api/sync). Each page goes through the same restore as that file: runs
+ * already here are kept as they are and missing ones added, a plan in progress
+ * is not replaced, nothing is deleted. A restore cut short keeps what came in,
+ * and running it again adds only what is still missing.
+ *
+ * What does not come back: which route a run followed, since the server
+ * knows routes by when they were drawn rather than by this phone's ids.
+ */
+export async function restoreFromAccount(onProgress?: (runs: number) => void): Promise<RestoreOutcome> {
+  const cookie = await authClient.getCookie();
+  if (!cookie) return { kind: "signedOut" };
+  const total: Restored = { added: 0, known: 0, routes: 0, plan: false, settings: false };
+  let offeredPlan = false;
+  let after: number | null = null;
+  /** Runs the account added here: already on the server, so not to be sent back. */
+  const received = new Set<number>();
+  const here = new Set((await runsForSync()).map((run) => run.fields.startedAt));
+  try {
+    do {
+      const url: string = `${API_URL}/api/sync${after === null ? "" : `?after=${after}`}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), PAGE_TIMEOUT_MS);
+      const response: Response = await fetch(url, {
+        headers: { Cookie: cookie }, credentials: "omit", signal: controller.signal,
+      }).finally(() => clearTimeout(timer));
+      if (response.status === 401) return { kind: "signedOut" };
+      if (!response.ok) return { kind: "failed", added: total.added };
+      const body = (await response.json()) as { archive?: unknown; next?: unknown };
+      const transfer = typeof body.archive === "string" ? await unpackTransfer(body.archive) : null;
+      if (!transfer) return { kind: "failed", added: total.added };
+      if (transfer.plan) offeredPlan = true;
+      for (const run of transfer.runs) if (!here.has(run.startedAt)) received.add(run.startedAt);
+      const done = await restoreTransfer(transfer);
+      total.added += done.added;
+      total.known += done.known;
+      total.routes += done.routes;
+      total.plan ||= done.plan;
+      total.settings ||= done.settings;
+      onProgress?.(total.added + total.known);
+      after = typeof body.next === "number" ? body.next : null;
+    } while (after !== null);
+  } catch {
+    return { kind: "failed", added: total.added };
+  } finally {
+    await markReceived(received).catch(() => undefined);
+    // The caches were read from this phone's state before the account's arrived.
+    await loadSettings();
+    await loadCustomSessions();
+    await refreshReminders({ force: true }).catch(() => undefined);
+  }
+  return { kind: "done", summary: restoredSummary(total, offeredPlan), added: total.added };
+}
+
+/**
+ * Runs just brought down from the account count as sent, as they are now, so
+ * the next sync does not post their tracks straight back. A run that was
+ * already here and differs from the account's copy is not among them: it
+ * was kept, not received, and still goes up.
+ */
+async function markReceived(startedAts: ReadonlySet<number>): Promise<void> {
+  if (startedAts.size === 0) return;
+  const synced = readSynced((await readSettings())[SYNCED_RUNS_KEY]);
+  for (const run of await runsForSync()) {
+    if (startedAts.has(run.fields.startedAt)) {
+      synced[String(run.fields.startedAt)] = runSignature(run.fields, run.points);
+    }
+  }
+  await writeSetting(SYNCED_RUNS_KEY, JSON.stringify(synced));
 }

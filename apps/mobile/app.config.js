@@ -89,7 +89,20 @@ module.exports = ({ config }) => ({
   ).map(resolveWidgetFonts),
   version: version(config.version ?? "1.0.0"),
   ios: { ...config.ios, buildNumber },
-  android: { ...config.android, versionCode: Number(buildNumber) },
+  android: {
+    ...config.android,
+    versionCode: Number(buildNumber),
+    /*
+     * The map on Android is Google's, and Google's SDK closes the app the
+     * moment a map is drawn without a key. Kept out of the repository:
+     * TREAD_GOOGLE_MAPS_KEY, a "Maps SDK for Android" key restricted to this
+     * package and the signing key's SHA-1. The CI refuses to build without it.
+     */
+    config: {
+      ...config.android?.config,
+      googleMaps: { apiKey: process.env.TREAD_GOOGLE_MAPS_KEY },
+    },
+  },
   extra: {
     ...config.extra,
     /*

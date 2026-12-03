@@ -63,10 +63,23 @@ jobs:
           pnpm run lint
           pnpm test
 
+      # Without it every map closes the app, so a build without it is not
+      # worth the half hour it takes.
+      - name: Google Maps key
+        env:
+          TREAD_GOOGLE_MAPS_KEY: ${{ secrets.TREAD_GOOGLE_MAPS_KEY }}
+        run: |
+          if [ -z "$TREAD_GOOGLE_MAPS_KEY" ]; then
+            echo "::error::The TREAD_GOOGLE_MAPS_KEY secret is not set: every map on Android would close the app."
+            exit 1
+          fi
+
       - name: Generate the Android project
         # --no-install: the step above already installed everything.
         run: npx expo prebuild --platform android --no-install
         working-directory: apps/mobile
+        env:
+          TREAD_GOOGLE_MAPS_KEY: ${{ secrets.TREAD_GOOGLE_MAPS_KEY }}
 
       # Nearly all of the build is native C++ (Hermes, Reanimated, the Expo
       # modules), compiled from scratch each run. ccache keeps the compiled

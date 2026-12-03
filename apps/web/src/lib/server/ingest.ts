@@ -9,6 +9,8 @@ import { parseGpx } from "@tread/core/gpx";
 import { measureTrack } from "@tread/core/measure";
 import { isNewerRace, readRaceSettings } from "@tread/core/raceDay";
 import { TRANSFER_ENTRY, readTransfer, type Transfer, type TransferRun } from "@tread/core/transfer";
+// The setting the phone's units, worked out, are kept under (see `pickUnits`).
+import { PHONE_UNITS_KEY } from "@/lib/accountTransfer";
 
 /**
  * Bringing a history into an account.
@@ -107,8 +109,6 @@ async function ingestRuns(userId: string, runs: readonly TransferRun[]): Promise
 }
 
 /** Everything a phone sends: runs, routes, shoes, its own sessions, the plan and its settings. */
-/** The setting the phone's units, worked out, are kept under (see `pickUnits`). */
-export const PHONE_UNITS_KEY = "phoneUnits";
 
 export async function ingestTransfer(userId: string, transfer: Transfer, phoneUnits?: UnitSystem): Promise<Ingested> {
   const { added, updated } = await ingestRuns(userId, transfer.runs);

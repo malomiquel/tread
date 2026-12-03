@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { unpackTransfer } from "@tread/core/transfer";
+import { packTransfer, unpackTransfer } from "@tread/core/transfer";
 import { auth } from "@/lib/server/auth";
 import { deleteOutings, ingestGpxRuns, ingestTransfer, readUpload } from "@/lib/server/ingest";
+import { accountPage } from "@/lib/server/restore";
 
 /**
  * Where a history arrives.
@@ -39,4 +40,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...(await ingestGpxRuns(userId, upload.runs)), unreadable: upload.unreadable });
   }
   return NextResponse.json({ error: "unreadable" }, { status: 400 });
+}
+
+/**
+ * Where a history comes back from: a phone restoring its account, a page at
+ * a time. `?after=<startedAt>` asks for the page after that run; none asks
+ * for the first, which also carries routes, shoes, sessions, plan and
+ * settings. The answer is `{ "archive": "<base64>", "next": <startedAt> | null }`,
+ * the same zipped `Transfer` the phone sends.
+ */
+export async function GET(request: Request) {
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const raw = new URL(request.url).searchParams.get("after");
+  const after = raw !== null && Number.isFinite(Number(raw)) ? Number(raw) : null;
+  const { transfer, next } = await accountPage(session.user.id, after);
+  return NextResponse.json({ archive: await packTransfer(transfer), next });
 }
