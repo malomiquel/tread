@@ -35,6 +35,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # On a pull request, the branch's own commit rather than the merge
+          # GitHub makes for the check: main is fast-forwarded to that commit,
+          # so the APK built here is the one a release can publish as is.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           # The version comes from the history: feats and fixes counted,
           # commits counted. A shallow clone would ship an app that
           # misreports which build it is.

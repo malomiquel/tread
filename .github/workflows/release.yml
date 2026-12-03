@@ -23,8 +23,13 @@ jobs:
   guard:
     name: From main, a version not yet released
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # To find the runs that already built and tested this commit.
+      actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tested: ${{ steps.tested.outputs.run }}
     steps:
       - name: Only from main
         if: github.ref != 'refs/heads/main'
@@ -57,9 +62,34 @@ jobs:
           fi
           echo "Releasing v$version from $(git rev-parse --short HEAD)."
 
+      # main is fast-forwarded to a commit the pull request already checked,
+      # so its APK was built from this very commit, opened on the emulator
+      # and kept. Found, it is published as it is, and the half hour of
+      # building it again is saved. Only a run that succeeded as a whole,
+      # emulator included, counts.
+      - name: An APK already built and tested from this commit
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: tread-${{ steps.version.outputs.version }}.apk
+        run: |
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&status=success&per_page=100" \
+            --jq '.workflow_runs[] | select(.path == ".github/workflows/android.yml" or .path == ".github/workflows/release.yml") | .id')
+          for run in $runs; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=$APK" \
+              --jq '.artifacts[] | select(.expired | not) | .id' | grep -q .; then
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              echo "$APK was built and tested from this commit by run $run: published as it is."
+              exit 0
+            fi
+          done
+          echo "No tested APK of this commit: building it."
+
   android:
     name: Android
     needs: guard
+    # Built only when no run has already built and tested this commit.
+    if: needs.guard.outputs.tested == ''
     uses: ./.github/workflows/android-build.yml
     # A called workflow sees no secret unless handed them: the Maps key is one.
     secrets: inherit
@@ -67,18 +97,29 @@ jobs:
   publish:
     name: Publish
     # Waits on the whole Android build, emulator included: any failure
-    # there and this job never runs.
+    # there and this job never runs. Skipped, the build is only allowed when
+    # an earlier run already built and tested this commit.
     needs: [guard, android]
+    if: >-
+      always() && needs.guard.result == 'success' &&
+      (needs.android.result == 'success' ||
+       (needs.android.result == 'skipped' && needs.guard.outputs.tested != ''))
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
+      # From this run's build, or from the earlier run that built and tested
+      # this commit.
       - name: The APK built and tested
         uses: actions/download-artifact@v4
         with:
-          name: ${{ needs.android.outputs.apk }}
+          name: tread-${{ needs.guard.outputs.version }}.apk
+          run-id: ${{ needs.guard.outputs.tested || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Same version as checked
+        if: needs.android.result == 'success'
         run: |
           if [ "${{ needs.android.outputs.version }}" != "${{ needs.guard.outputs.version }}" ]; then
             echo "::error::Built ${{ needs.android.outputs.version }}, expected ${{ needs.guard.outputs.version }}."
@@ -93,7 +134,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           version="${{ needs.guard.outputs.version }}"
-          gh release create "v$version" "${{ needs.android.outputs.apk }}" \
+          gh release create "v$version" "tread-$version.apk" \
             --target "$GITHUB_SHA" \
             --title "Tread $version" \
             --generate-notes

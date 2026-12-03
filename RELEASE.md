@@ -85,12 +85,25 @@ never published without having been opened on an emulator first.
   for 45 seconds (`.github/scripts/android-smoke.sh`). A crash in the log,
   or the app closing, fails the check. What the emulator showed is kept as
   an artifact, `smoke-<version>`, screenshot and log.
+- **Into main, fast-forward.** Once the pull request is green, main is moved
+  to develop's commit rather than merged with GitHub's button, which would
+  make a new commit:
+
+  ```bash
+  git fetch origin && git push origin origin/develop:main
+  ```
+
+  Git refuses if main has a commit develop lacks; the pull request closes
+  as merged by itself.
 - **A release.** Actions › Release › Run workflow, from `main`
-  (`.github/workflows/release.yml`). It reads the version from the history,
-  refuses if that version is already released (merge a feat or a fix
-  first), runs the same build and emulator check, and only then creates the
-  tag `v<version>` and the release with the APK. There is no tag to type and
-  no tag to push: a tag pushed by hand publishes nothing.
+  (`.github/workflows/release.yml`). It reads the version from the history
+  and refuses if that version is already released (merge a feat or a fix
+  first). If a run already built this very commit and saw it open on the
+  emulator (the pull request's, after a fast-forward), its APK is published
+  as it is, in a minute; otherwise the same build and emulator check run
+  first. Only then are the tag `v<version>` and the release created. There
+  is no tag to type and no tag to push: a tag pushed by hand publishes
+  nothing.
 
 Run `Android` by hand on any branch for an installable APK of it, kept as
 an artifact; it never publishes.
