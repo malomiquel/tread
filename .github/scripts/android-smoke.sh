@@ -50,7 +50,7 @@ find_text() {
     | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" \
     | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' || true)
   [ -n "$bounds" ] || return 0
-  read -r x1 y1 x2 y2 <<<"$(echo "$bounds" | tr -d '[]' | tr ',' ' ')"
+  read -r x1 y1 x2 y2 <<<"$(echo "$bounds" | tr '[],' '   ')"
   echo "$(((x1 + x2) / 2)) $(((y1 + y2) / 2))"
 }
 
@@ -88,7 +88,8 @@ done
 adb emu geo fix 2.3522 48.8566 || true
 
 adb logcat -c
-adb shell monkey -p "$package" -c android.intent.category.LAUNCHER 1 >/dev/null
+# --pct-syskeys 0: monkey refuses to run on a device with no hardware keys.
+adb shell monkey --pct-syskeys 0 -p "$package" -c android.intent.category.LAUNCHER 1 >/dev/null
 watch_app "within ${watch} s of opening"
 echo "Tread stayed open for ${watch} s."
 
